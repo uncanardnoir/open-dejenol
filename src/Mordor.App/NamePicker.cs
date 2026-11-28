@@ -28,7 +28,13 @@ public static class NamePicker
     /// <summary><c>m001C</c>: the list index accepted last, whoever asked.</summary>
     private static int _lastPicked;
 
-    public static async System.Threading.Tasks.Task<int> Ask(Window owner, string title, string label,
+    /// <summary>
+    /// The browser on a touch screen (BrowserStart): the names as buttons to tap, with no box to type
+    /// in - a tap on one is that name picked from the list and OK pressed. Never set on the PC.
+    /// </summary>
+    public static bool TapList { get; set; }
+
+    public static async System.Threading.Tasks.Task<int> Ask(MordorWindow owner, string title, string label,
                                                               IReadOnlyList<string> names, string nobody)
     {
         int chosen = -1;
@@ -104,7 +110,7 @@ public static class NamePicker
         // frmInteract's own font, MS Sans Serif 8.25 (lblQuestion, cmbCharacter), which its Form_Load
         // puts through sub0784 (FRMINTER.BAS:319): the Options fonts, UiFonts. It had been the frame's
         // Cascadia Mono
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title, Width = 420, SizeToContent = SizeToContent.Height,
             Background = Palette.Window,
@@ -127,8 +133,42 @@ public static class NamePicker
         }, Mordor.Core.DesignFonts.Interact, "lblQuestion");
         // the drop-down's list is in a popup, out of the window's tree: its own copy of the font
         UiFonts.Set(list, Mordor.Core.DesignFonts.Interact, "cmbCharacter");
+        // a touch screen: the names as buttons, a tap on one the list's line and OK (see TapList)
+        if (TapList && any)
+        {
+            var grid = new UniformGrid { Columns = names.Count > 4 ? 3 : System.Math.Max(1, names.Count) };
+            for (int i = 0; i < names.Count; i++)
+            {
+                int which = i;
+                var b = new Button
+                {
+                    Content = names[i], Height = 44, Margin = new Avalonia.Thickness(0, 0, 6, 6),
+                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
+                    VerticalContentAlignment = VerticalAlignment.Center, Focusable = false,
+                };
+                b.Click += (_, _) => { _lastPicked = which; chosen = which; win.Close(); };
+                grid.Children.Add(b);
+            }
+            var tapCancel = new Button { Content = "Cancel", Height = 44, MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Focusable = false };
+            tapCancel.Click += (_, _) => win.Close();
+            win.Width = names.Count > 4 ? 480 : 420;
+            win.Content = new Border
+            {
+                Padding = new Avalonia.Thickness(14),
+                Child = new StackPanel
+                {
+                    Spacing = 10,
+                    Children =
+                    {
+                        new TextBlock { Text = label, Foreground = FixedColour.PickerLabel },
+                        new ScrollViewer { Content = grid, MaxHeight = 260, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled },
+                        tapCancel,
+                    },
+                },
+            };
+        }
         // cmbCharacter.SetFocus (480)
-        if (any) win.Opened += (_, _) => { box.Focus(); box.SelectAll(); };
+        else if (any) win.Opened += (_, _) => { box.Focus(); box.SelectAll(); };
 
         async System.Threading.Tasks.Task Flash(string what, string after)
         {

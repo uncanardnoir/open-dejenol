@@ -15,7 +15,7 @@ namespace Mordor.App;
 /// five on every stat and leaves you the rest, which is exactly the race's bonus value from MDATA1
 /// (a Human is offered 9/9/9/11/10/11 with 5 points left, which is the minimums plus five each).
 /// </summary>
-public partial class CharacterCreationWindow : Window
+public partial class CharacterCreationWindow : MordorWindow
 {
     private readonly string _gameDir;
     private Race _race = RaceData.All[0];

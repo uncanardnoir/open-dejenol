@@ -46,6 +46,13 @@ own page; the spike settles the details per browser. The same channel backs save
   screen" (on iOS that alone stops Safari wiping the site's data after about 7 days unused); the same
   safe saving inside the browser's storage; Export saves to a file, Send to PC, and a reminder after
   a few sessions with no backup. `settings.ini` stays with its device and never travels.
+- Import from a PC (browser build, `BrowserImport`): "Import saves from PC..." over the title screen
+  takes the PC's saves folder (`%APPDATA%\OpenDejenol\saves`), its files or a .zip of it, through the
+  browser's own file chooser (`<input webkitdirectory>`: Chromium's directory picker blocks
+  folders under `%APPDATA%` as system folders). Only the game's save files are taken, never
+  `settings.ini`; a folder marked by a newer layout (`saves-format.json`) is refused whole; nothing
+  is replaced without asking,
+  and what is replaced goes to the saves folder's `BACKUP\before-pc-import-<time>` first.
 
 **Hosting:** Cloudflare Pages (free, no bandwidth cap, custom headers if threads need them, 25 MB per
 file) or GitHub Pages (free, about 100 GB a month, no custom headers). A first visit loads perhaps
@@ -135,6 +142,139 @@ A phone cannot hold the MDI desktop. A separate **mobile shell** over the same g
 - Town services (Store, Guild, Bank, Morgue, Seer, Confinement, Library) as full-screen pages with the same controls stacked vertically.
 - Prerequisite refactor: move the game flow out of `CityWindow`/`DungeonWindow` code-behind into controllers both shells drive (input → command, state → view). This is most of the cost, and it also makes the desktop code easier to test.
 - Portrait and landscape.
+
+## Built, 2026-11-22: a phone in landscape (browser build, first step of mobile mode)
+
+The desktop layout, fitted to a phone held sideways, with touch working throughout:
+- `BrowserZoom`: the game laid out on a page of at least 800x560 and drawn scaled down to a smaller
+  screen (a Pixel in landscape: about 0.74); a screen that holds it is drawn at its own size.
+- `BrowserDesktop`: a window bigger than the page (Create Character) drawn smaller to fit it whole,
+  and dialogs centred over a window as drawn. The title screen's corner buttons show only while it is
+  in front.
+- `wwwroot/touch.js`: (1) the canvas size put right where Chrome's device emulation reports its
+  device-pixel box in CSS pixels (Avalonia laid out at a half or a third of the screen and every tap
+  landed elsewhere; a real phone already reports it right, and DevTools' phone view now matches it);
+  (2) press and hold half a second for a right click; (3) text a phone keyboard inserts whole
+  (`insertText`, which Avalonia 11.2 drops) handed to the game as its characters' key presses.
+- `BrowserTouchPad`: big ← ↑ → ↓ buttons in a corner while the dungeon is up, from the first touch on
+  (never on a PC without one); each is the arrow key pressed into the game's frame, as typed. ◀▶ moves
+  it to the other side.
+- Held upright, a note to turn the phone sideways (dismissible).
+
+Not yet: the phone layout (M2 below), a command bar for keyboard-only commands, bigger touch targets
+in the game's own windows.
+
+## Built, 2026-11-22: the dungeon's phone screen (browser build)
+
+To the user's mockup of the same day (843x390, a canvas artifact "Phone dungeon mockup"): on a touch
+screen held sideways and smaller than 800x560, the dungeon is one screen at the phone's own size in
+place of the frame's windows (`DungeonWindow.Phone.cs`, browser only; `BrowserZoom.Native` puts the
+page at the screen's size while it is up):
+- left: the pad (Shift is sticky: it shifts the next arrow), the party (44-pixel rows; a tap is Alt and
+  the member's number), and Items / Spells / Comp. / Stats (Ctrl-i, p, o, s);
+- middle: the position line, the view, up to four monster pictures two by two, the monster rows, the
+  two hit lines, the square's caption, the chest (a tap on it is o) and Wait for Rescue;
+- the automap (a swipe across it is Shift-, or Shift-.; its level bar's buttons and slider hidden)
+  over the messages;
+- right, under the thumb: buffers 1-10 (Shift and the digit), then Open, Take, Defend, Fight (o t d f).
+
+Presentation only: every button is the game's key, pressed into the dungeon as from the keyboard. The
+view, the monster rows, the messages and the automap's drawing are the game's own controls, lent to
+this screen and given back to their windows (on the pages, on leaving the screen and before the town
+takes the map back); the position line, the hit lines, the captions and the pictures show what the
+game's own labels and images show. The automap is given the box's size as its form's
+(`AutomapWindow.Phone.cs`), so modAdjustMap's small-form placement centres it on the party. The pages
+show the game's own windows at the phone's size, with a Back button to the phone screen. A dungeon
+being left never lends anything again.
+
+Added the same day, from the user's first go on it: More (the other dungeon commands, each the
+game's key, and the Exit button); each member's order in a fight and the mods' party columns (QoL's
+Next, its quest mark) on a second line under the name; the chest at the foot of the middle box; the
+messages scrolled sideways; Defend pressing d only with monsters about (otherwise d is Objects &
+Spells' Drop, MAINMOD2.BAS:3594-3607). A tap on the small map opens it over the whole screen: a pinch
+zooms it (a presentation transform on picPicture, up to six times), one finger pans it zoomed and
+otherwise swipes the level, and a tap is the left button's click and then the square's menu
+(Cartographer's routes), or answers a waiting pick; a long press is the right button there and on the
+small map.
+
+Later the same evening: Characters (the character window and Objects & Spells side by side, closed by
+a move made from it), the messages over the whole screen on a double tap (lstMessages_DblClick asks
+the phone screen first), the automap's full screen as the level's picture lent to a fitted view, and
+a fight's lines each in a place of their own.
+
+## Built, 2026-11-23: the town's phone screen (browser build)
+
+To the user's mockups of the day (the canvas's Town and Store artboards; `CityWindow.Phone.cs`): the
+party (`PhonePartyList`, shared with the dungeon) and the messages down the left; the toolbar's two
+lines, frmCity's eight pictures (their own images, each its Alt letter's handler) and More along the
+top; the character window beside Objects & Spells under them. A building's window, when one is up,
+has the screen: the party's names, its title, the gold and Back (its own EXIT) along the top, Items |
+Stats beside it (the pack or the character window, lent there in turn), and the building drawn as
+large as fits up to 1.6 times. The messages, the character window, Objects & Spells and the building
+are the game's own controls, lent and given back; the town's screen gives way to the dungeon's while
+the dungeon has the frame. Party Information's drop of one name on another is `DropMemberOn` in town
+too.
+
+Not yet: the buildings' insides laid out for the phone (they are the PC's forms, scaled), dragging
+from the pack onto a building's Item box by touch (typing the slot number works), the phone held
+upright.
+
+## Built, 2026-11-23: the dungeon's second pass, the title screen, an installable app
+
+From the user's first play on a real phone (a Pixel 7 Pro, over adb's wireless debugging and
+`adb reverse tcp:47135 tcp:47135`, so the phone's localhost is the PC's server) and the canvas's
+"Dungeon, second pass" board:
+- The dungeon: the left thumb's column is the party, the buffers with More, and the messages; the
+  right thumb's is the automap, whose four quarters are steps north, east, south and west - the
+  arrow up for the way the party faces, else Shift and the arrow (the game's own turn and step), so
+  the party ends facing the way it went - with a corner button for the map over the whole screen. The
+  arrow pad and the Open, Take, Fight and Defend buttons are gone: the engaged picture is Fight, or
+  Defend for a member fighting already (f / d); the square's caption is a link to TAKE while the
+  square has stairs either way or a chute (UseStairs' three); the chest picture is Open; a monster
+  group's picture is its number (the game's aim, TargetGroup), the group aimed at outlined. A double
+  tap on a member is the Characters screen, whose header has F5's lines (Progress.NextLevel,
+  Progress.Quest).
+- The page is never zoomed by the browser (the viewport and `touch-action`), so a pinch is the
+  full-screen map's alone.
+- NamePicker.TapList (the browser on a touch screen): frmInteract's names as buttons to tap - Load
+  Character, Cast on who, Ask to Join - a tap being the list's line and OK; no box to type in.
+- On a phone held sideways a dialog smaller than the screen is drawn larger to fill most of it (at
+  most 1.6 times), and the title screen as high as the screen, at the left, its corner buttons down
+  the right.
+- `manifest.json` (display fullscreen, orientation landscape, the game's own icon): Chrome's "Add to
+  Home screen" / "Install app" makes it an app that opens full screen and sideways. Full screen chosen
+  stays chosen (fullscreen.js): the next touch after a phone has dropped it puts it back and locks
+  the screen sideways.
+
+## Built, 2026-11-22: saves in Google Drive (browser build)
+
+The M3 design below, option B, Google Drive first; the browser build only for now (the desktop app
+would need a loopback sign-in).
+- `Mordor.Core/CloudSaves.cs`: the sync, provider-free over `ICloudStore` (list, read, write with
+  labels, delete), tested with an in-memory store (SelfCheckProbe.CloudSaves). The world travels
+  whole as `world.zip` in the AutoBackups form (manifest hash checked on every send and every use);
+  `lease.txt` names the playing device (renewed every 4 minutes, fresh for 10);
+  `snapshot-yyyyMMdd.zip` daily for 7 days, then weekly to 35; `conflict-*.zip` for 30 days. The
+  base hash, device id and provider are in the device's settings.ini (`CloudBase`, `CloudDevice`,
+  `CloudSaves`). Which way: the side unchanged since the base takes the other's; both changed, the
+  player chooses, and the side not chosen is kept as a local automatic backup (and in the cloud as a
+  conflict copy). A damaged cloud copy never replaces a device's saves.
+- The player's settings travel too (`settings.ini` in the cloud, separately from the world, with its
+  own base `CloudSettingsBase`): the Options window's keys and every `[Mod:id]` key, but not the
+  device's - the frame's place, mod windows' places (`Window.*`), fonts, the PC's music player
+  (`Music`, `SoundCanvas`), the notices shown, the backup schedule and date, the sync's own keys
+  (`CloudSaves.Travels`). Both sides changed: this device's win (no question for a setting). The first
+  time, merged key by key, the side with more keys set winning where they differ. They are taken
+  only at the main menu: in the browser the Drive step comes before the mods start.
+- `Mordor.App.Browser`: `GoogleDriveStore` (Drive v3, `appDataFolder`, appProperties as labels),
+  `DriveSync` (token, a push a minute and on page hide, status), `wwwroot/gdrive.js` (Google Identity
+  Services token pop-up, scope `drive.appdata`, loaded only when Drive is used). The connect sheet
+  at the title screen, the status line bottom right, and Options, Saves, Google Drive.
+- Google Cloud project: the owner's; OAuth client (web) with `http://localhost:47135` as an origin;
+  consent screen in Testing (test users only). Public release: production status, a hosted origin,
+  homepage and privacy policy, domain verification.
+- Adding iCloud (CloudKit JS, $99/year developer membership, no file history), Dropbox or OneDrive is
+  another `ICloudStore`.
 
 ## Phase M3 - cloud saves
 

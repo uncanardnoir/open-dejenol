@@ -23,7 +23,7 @@ namespace Mordor.App;
 /// reads its settings as it goes (as the Quality of Life mod does) follows at once; a change made
 /// elsewhere while the window is up moves the boxes.
 /// </summary>
-public sealed class ModSettingsWindow : Window
+public sealed class ModSettingsWindow : MordorWindow
 {
     /// <summary>The group headings' boxes, by group label, for the checks.</summary>
     public Dictionary<string, CheckBox> GroupBoxes { get; } = new();

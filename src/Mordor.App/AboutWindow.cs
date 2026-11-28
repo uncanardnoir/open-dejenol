@@ -83,9 +83,9 @@ internal static class VbForm
     /// <summary>A picture read out of the player's MORDOR.EXE at start (<see cref="Art"/>).</summary>
     public static Bitmap Asset(string name) => Art.Bitmap(name);
 
-    public static Window Dialog(string title, double width, double height, IBrush back, Canvas content)
+    public static MordorWindow Dialog(string title, double width, double height, IBrush back, Canvas content)
     {
-        var w = new Window
+        var w = new MordorWindow
         {
             Title = title, Width = width, Height = height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = back,
@@ -110,7 +110,7 @@ internal static class VbForm
 /// </summary>
 public sealed class AboutWindow
 {
-    private readonly Window _win;
+    private readonly MordorWindow _win;
 
     public AboutWindow(string gameDir)
     {
@@ -152,7 +152,7 @@ public sealed class AboutWindow
         _win.Opened += (_, _) => ok.Focus();
     }
 
-    public System.Threading.Tasks.Task ShowDialog(Window owner) => OriginalBox.ShowOver(_win, owner);
+    public System.Threading.Tasks.Task ShowDialog(MordorWindow owner) => OriginalBox.ShowOver(_win, owner);
 }
 
 /// <summary>
@@ -165,7 +165,7 @@ public sealed class AboutWindow
 /// </summary>
 public sealed class OrderInfoWindow
 {
-    private readonly Window _win;
+    private readonly MordorWindow _win;
 
     public OrderInfoWindow()
     {
@@ -181,7 +181,7 @@ public sealed class OrderInfoWindow
         _win.Opened += (_, _) => ok.Focus();
     }
 
-    public System.Threading.Tasks.Task ShowDialog(Window owner) => OriginalBox.ShowOver(_win, owner);
+    public System.Threading.Tasks.Task ShowDialog(MordorWindow owner) => OriginalBox.ShowOver(_win, owner);
 }
 
 /// <summary>
@@ -195,7 +195,7 @@ public sealed class OrderInfoWindow
 /// </summary>
 public sealed class CreditsWindow
 {
-    private readonly Window _win;
+    private readonly MordorWindow _win;
 
     /// <summary>SoundFiles(0 To 70) (<see cref="SoundFiles"/>) - Int(Rnd * 71) never reaches CHIT, number 71.</summary>
     private static readonly string[] Sounds = SoundFiles.Names[..71];
@@ -267,5 +267,5 @@ public sealed class CreditsWindow
         _win.Closed += (_, _) => timer.Stop();
     }
 
-    public System.Threading.Tasks.Task ShowDialog(Window owner) => OriginalBox.ShowOver(_win, owner);
+    public System.Threading.Tasks.Task ShowDialog(MordorWindow owner) => OriginalBox.ShowOver(_win, owner);
 }

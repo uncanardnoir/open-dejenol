@@ -65,7 +65,7 @@ public static class SaveFormat
             if (format > Current || (format == Current && by == version)) return;
             if (!Directory.Exists(savesDir)) return;   // nothing saved yet: the first save makes the folder
             SafeFile.WriteAllText(PathFor(savesDir),
-                JsonSerializer.Serialize(new Marker { Format = Current, WrittenBy = version }, new JsonSerializerOptions { WriteIndented = true }));
+                JsonSerializer.Serialize(new Marker { Format = Current, WrittenBy = version }, SaveJson.Options));
         }
         catch { }
     }

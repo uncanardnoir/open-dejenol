@@ -117,10 +117,20 @@ static class ThemeRegressionCheck
                 {
                     ["src/Mods/Mordor.Mod.Cartographer/RouteSettingsWindow.cs"] = 4,
                     ["src/Mods/Mordor.Mod.QoL/Views.cs"] = 2,
+                    // the browser page's own files, its phone layouts most: counted until the phone screen
+                    // is pictured too, so a conversion of them can be shown to change nothing
+                    ["src/Mordor.App.Browser/AutomapWindow.Phone.cs"] = 1,
+                    ["src/Mordor.App.Browser/BrowserDesktop.cs"] = 5,
+                    ["src/Mordor.App.Browser/BrowserStart.cs"] = 10,
+                    ["src/Mordor.App.Browser/BrowserTouchPad.cs"] = 1,
+                    ["src/Mordor.App.Browser/CityWindow.Phone.cs"] = 18,
+                    ["src/Mordor.App.Browser/DungeonWindow.Phone.cs"] = 30,
+                    ["src/Mordor.App.Browser/PhonePartyList.cs"] = 9,
                 };
                 var found = new List<string>();
                 foreach (var path in Directory.GetFiles(Path.Combine(root, "src", "Mordor.App"), "*.*")
-                             .Concat(Directory.GetDirectories(Path.Combine(root, "src", "Mods")).SelectMany(d => Directory.GetFiles(d, "*.cs"))))
+                             .Concat(Directory.GetDirectories(Path.Combine(root, "src", "Mods")).SelectMany(d => Directory.GetFiles(d, "*.cs")))
+                             .Concat(Directory.GetFiles(Path.Combine(root, "src", "Mordor.App.Browser"), "*.cs")))
                 {
                     if (!(path.EndsWith(".cs") || path.EndsWith(".axaml")) || path.EndsWith("Palette.cs")) continue;
                     string rel = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');

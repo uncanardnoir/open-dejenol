@@ -17,6 +17,7 @@ public partial class App : Application
     {
         // a Library file that cannot be read or written says so in the crash log
         Mordor.Core.Librarian.Store.Note = CrashLog.Note;
+#if !BROWSER
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ThemeSelection.Initialize(desktop);
@@ -25,7 +26,7 @@ public partial class App : Application
             var loop = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
             loop.Tick += (_, _) => Audio.TickMusic();
             loop.Start();
-            desktop.Exit += (_, _) => Audio.StopMusic();
+            desktop.Exit += (_, _) => { Audio.StopMusic(); CrashLog.SessionEnded(); };
             string test = Environment.GetEnvironmentVariable("MORDOR_TEST") ?? "";
             if (test == "mdi") { desktop.MainWindow = new MdiDemoWindow(); base.OnFrameworkInitializationCompleted(); return; }
             // The smoke hooks plant characters, log lines, records and even a whole automap. They
@@ -324,12 +325,12 @@ public partial class App : Application
             else
             {
                 // no menu until there are Mordor's files to play: the first-run window asks for them if need be
-                void AfterLocate(Avalonia.Controls.Window window)
+                void AfterLocate(MordorWindow window)
                 {
                     if (window is TitleWindow title) title.OfferLegacyImport = true;
                 }
 
-                Avalonia.Controls.Window Start(string dir)
+                MordorWindow Start(string dir)
                 {
                     // The game's pictures and help are read out of the player's copy (Art,
                     // Mordor.Core.Extraction.GameArt); the port carries none. By now they have been
@@ -339,11 +340,11 @@ public partial class App : Application
                     if (Art.Prepare(dir) is string artError) return ArtFailed(dir, artError);
                     TitleWindow.GameDir = dir;
                     ModStartup.Start(dir);
-                    Avalonia.Controls.Window w = test == "browser" ? new MainWindow() : new TitleWindow();
+                    MordorWindow w = test == "browser" ? new MainWindow() : new TitleWindow();
                     w.Closed += (_, _) => HelpWindow.CloseAll();
                     return w;
                 }
-                Avalonia.Controls.Window ArtFailed(string dir, string artError) =>
+                MordorWindow ArtFailed(string dir, string artError) =>
                     GameFolderWindow.FirstWindow(
                         new Mordor.Core.GameFolderResolution(
                             new Mordor.Core.GameFilesCheck(dir, Mordor.Core.GameFilesVerdict.Damaged, artError),
@@ -388,8 +389,32 @@ public partial class App : Application
             }
         }
 
+#endif
+        // a single view, as a browser page is: the browser head supplies what fills it
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single && SingleView != null)
+        {
+            single.MainView = SingleView();
+            // timMusic_Timer, every ten seconds (FRMMAIN.FRM), as the PC's desktop branch above
+            // starts it: a tune that has ended is followed by the next, chosen afresh
+            var loop = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+            loop.Tick += (_, _) => Audio.TickMusic();
+            loop.Start();
+        }
+
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>
+    /// What fills a single-view lifetime (a browser page): set by the browser head before it starts.
+    /// A desktop run never reads it.
+    /// </summary>
+    public static Func<Avalonia.Controls.Control>? SingleView { get; set; }
+
+    /// <summary>
+    /// How a page starts the game again where the PC would end it (the Options window's Backup and Restore,
+    /// and a restored automatic backup): set by the browser head, null on the PC.
+    /// </summary>
+    public static Action? RestartPage { get; set; }
 
     /// <summary>
     /// MORDOR_TEST_NAMES: comma-separated names for the planted party's members in order, to see a

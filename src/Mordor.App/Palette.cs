@@ -168,6 +168,16 @@ public static class FixedColour
     /// <summary>A name picker's frame.</summary>
     public static SolidColorBrush PickerLine { get; } = Of("#808080");
 
+    // ---- the browser's own: a drag's ghost, the saves window, the phone's name picker ----
+    public static SolidColorBrush DragGhost { get; } = Of("#e0303050");
+    public static SolidColorBrush DragGhostLine { get; } = Of("#f0d070");
+    public static SolidColorBrush SavesGround { get; } = Of("#101018");
+    public static SolidColorBrush SavesText { get; } = Of("#DCDCDC");
+    public static SolidColorBrush SavesHeading { get; } = Of("#8fb0ff");
+    public static SolidColorBrush SavesDim { get; } = Of("#9a9aa8");
+    public static SolidColorBrush SavesSaid { get; } = Of("#c8e0a0");
+    public static SolidColorBrush PickerLabel { get; } = Of("#D3D3D3");
+
     // ---- the inner windows' frames (Mdi) ----
     public static SolidColorBrush ChildFrame { get; } = Of("#3a3a4e");
     public static SolidColorBrush ChildTitle { get; } = Of("#2b2b52");

@@ -228,13 +228,13 @@ internal static class ModSlots
     /// Run <paramref name="redraw"/> whenever a mod setting changes, while the window is open, when
     /// a mod is running at all; with none, nothing is subscribed and nothing is ever redrawn for it.
     /// </summary>
-    public static void OnLiveModsChanged(Window window, Action redraw)
+    public static void OnLiveModsChanged(MordorWindow window, Action redraw)
     {
         if (ModHost.Active.Live.Any()) OnModsChanged(window, redraw);
     }
 
     /// <summary>Run <paramref name="redraw"/> whenever a mod setting changes, for as long as the window is open.</summary>
-    public static void OnModsChanged(Window window, Action redraw)
+    public static void OnModsChanged(MordorWindow window, Action redraw)
     {
         Action again = () => Avalonia.Threading.Dispatcher.UIThread.Post(redraw);
         ModHost.Active.Changed += again;

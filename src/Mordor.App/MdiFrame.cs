@@ -84,7 +84,7 @@ public sealed class MdiFrame
     /// </summary>
     private (double W, double H) OuterFrameSize()
     {
-        if (TopLevel.GetTopLevel(_host) is Window top && top.ClientSize.Width > 1 && top.ClientSize.Height > 1)
+        if (MordorWindow.Of(_host) is MordorWindow top && top.ClientSize.Width > 1 && top.ClientSize.Height > 1)
             return (top.ClientSize.Width, top.ClientSize.Height);
         return (_host.Bounds.Width, _host.Bounds.Height);
     }

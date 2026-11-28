@@ -24,6 +24,12 @@ namespace Mordor.App;
 /// </summary>
 public sealed class MdiChild : Border
 {
+#if BROWSER
+    // a page has only the built-in Liberation fonts, which lack the PC's symbol glyphs
+    private const string CloseGlyph = "×", RestoreGlyph = "■", RestoreUpGlyph = "▲";
+#else
+    private const string CloseGlyph = "✕", RestoreGlyph = "❐", RestoreUpGlyph = "▴";
+#endif
     /// <summary>
     /// The caption. Two of the game's windows re-title as you play: the character window carries
     /// the character's own name in quotes, and the dungeon carries whoever currently has the focus
@@ -118,7 +124,7 @@ public sealed class MdiChild : Border
 
         _minBtn = BarButton("_", () => { Minimised = !Minimised; });
         _maxBtn = BarButton("□", () => { Maximised = !Maximised; });
-        _closeBtn = BarButton("✕", () => { IsVisible = false; Closed?.Invoke(this); });
+        _closeBtn = BarButton(CloseGlyph, () => { IsVisible = false; Closed?.Invoke(this); });
 
         _titleBar = new Border
         {
@@ -151,7 +157,7 @@ public sealed class MdiChild : Border
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
             Cursor = new Cursor(StandardCursorType.BottomRightCorner),
-            Child = new Path
+            Child = new Avalonia.Controls.Shapes.Path
             {
                 Data = Geometry.Parse("M 13,3 L 13,13 L 3,13 Z"),
                 Fill = FixedColour.ChildGrip,
@@ -340,7 +346,7 @@ public sealed class MdiChild : Border
                     Height = _restore.Height;
                 }
             }
-            _minBtn.Content = value ? "▴" : "_";
+            _minBtn.Content = value ? RestoreUpGlyph : "_";
         }
     }
 
@@ -385,7 +391,7 @@ public sealed class MdiChild : Border
                 Width = _restore.Width;
                 Height = _restore.Height;
             }
-            _maxBtn.Content = value ? "❐" : "□";
+            _maxBtn.Content = value ? RestoreGlyph : "□";
         }
     }
 

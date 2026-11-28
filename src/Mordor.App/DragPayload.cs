@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 
@@ -206,6 +207,9 @@ public static class Dragging
     {
         Avalonia.Point? pressedAt = null;   // where the left button went down, in the window's pixels
         bool dragging = false;
+        DragPayload? carried = null;   // a finger's drag in the browser (below)
+        Control? ghost = null;
+        bool touchPress = false;
         Avalonia.Point Where(PointerEventArgs e) =>
             TopLevel.GetTopLevel(from) is TopLevel top ? e.GetPosition(top) : e.GetPosition(from);
         from.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
@@ -216,18 +220,82 @@ public static class Dragging
                         && e.ClickCount < 2 && pressedOn(e)
                         ? Where(e) : null;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
-        from.AddHandler(InputElement.PointerReleasedEvent, (_, _) => pressedAt = null,
-                        Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        from.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            pressedAt = null;
+            if (carried != null) TouchLetGo(e);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        // ---- a finger in the browser: the system's drag there follows a mouse only, so a finger drags
+        // by hand - a line picked up by a sideways move (an up-and-down one scrolls a list), a label of
+        // it under the finger, and where it is let go the same DragOver and Drop the targets take from
+        // a mouse. The PC's drag is untouched.
+        from.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+            touchPress = OperatingSystem.IsBrowser() && e.Pointer.Type == PointerType.Touch,
+            Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        void TouchPickUp(DragPayload p, PointerEventArgs e)
+        {
+            carried = p;
+            e.Pointer.Capture(from);
+            string label = from is ListBox list && LineUnder(list, e) is int i and >= 0
+                           && list.ContainerFromIndex(i) is Control row
+                           && Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(row).OfType<TextBlock>().FirstOrDefault()?.Text is { Length: > 0 } t
+                           ? t.Trim() : p.Kind.ToString();
+            ghost = new Border
+            {
+                Background = FixedColour.DragGhost,
+                BorderBrush = FixedColour.DragGhostLine, BorderThickness = new Avalonia.Thickness(1),
+                CornerRadius = new Avalonia.CornerRadius(4), Padding = new Avalonia.Thickness(8, 4), IsHitTestVisible = false,
+                Child = new TextBlock { Text = label, Foreground = FixedColour.White },
+            };
+            if (Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(from) is { } layer) layer.Children.Add(ghost);
+            TouchMove(e);
+        }
+        void TouchMove(PointerEventArgs e)
+        {
+            if (ghost == null || Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(from) is not { } layer) return;
+            var at = e.GetPosition(layer);
+            // above and left of the finger, so the finger does not hide it
+            Canvas.SetLeft(ghost, at.X - 20);
+            Canvas.SetTop(ghost, at.Y - 44);
+        }
+        void TouchLetGo(PointerEventArgs e)
+        {
+            var p = carried!;
+            carried = null;
+            if (ghost?.Parent is Panel holder) holder.Children.Remove(ghost);
+            ghost = null;
+            e.Pointer.Capture(null);
+            if (TopLevel.GetTopLevel(from) is not TopLevel top) return;
+            var at = e.GetPosition(top);
+            if (top.InputHitTest(at) is not Avalonia.Interactivity.Interactive under) return;
+            var data = p.Wrapped();
+            var over = new DragEventArgs(DragDrop.DragOverEvent, data, under, at, KeyModifiers.None) { DragEffects = DragDropEffects.Move | DragDropEffects.Link };
+            under.RaiseEvent(over);
+            if (over.DragEffects == DragDropEffects.None) return;
+            var drop = new DragEventArgs(DragDrop.DropEvent, data, under, at, KeyModifiers.None) { DragEffects = over.DragEffects };
+            under.RaiseEvent(drop);
+        }
         // and whatever a double-tap handler does, the press it came from is over as a drag
         from.AddHandler(InputElement.DoubleTappedEvent, (_, _) => pressedAt = null,
                         Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble,
                         handledEventsToo: true);
         from.PointerMoved += async (_, e) =>
         {
+            if (carried != null) { TouchMove(e); return; }
             if (dragging || pressedAt is not Avalonia.Point start) return;
             // a release that never came here (let go outside, or taken by a box) ends the press too
             if (!e.GetCurrentPoint(from).Properties.IsLeftButtonPressed) { pressedAt = null; return; }
             var now = Where(e);
+            if (touchPress)
+            {
+                double dx = Math.Abs(now.X - start.X), dy = Math.Abs(now.Y - start.Y);
+                if (dx < 12 && dy < 12) return;
+                // up and down on a list is its scroll, not a drag
+                if (from is ListBox && dy >= dx) { pressedAt = null; return; }
+                pressedAt = null;
+                if (what() is DragPayload tp) TouchPickUp(tp, e);
+                return;
+            }
             var room = DragDistance(from);
             if (Math.Abs(now.X - start.X) < room.Width && Math.Abs(now.Y - start.Y) < room.Height) return;
             if (what() is not DragPayload p) return;

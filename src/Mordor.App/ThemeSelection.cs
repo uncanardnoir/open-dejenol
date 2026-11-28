@@ -73,10 +73,14 @@ internal static class ThemeSelection
         });
     }
 
-    public static void Initialize(IClassicDesktopStyleApplicationLifetime desktop)
+    /// <summary>
+    /// Reads the saved theme and takes it. <paramref name="desktop"/> is the PC's lifetime, whose
+    /// windows are given the surface as they open; the browser page passes none (BrowserStart).
+    /// </summary>
+    public static void Initialize(IClassicDesktopStyleApplicationLifetime? desktop)
     {
         _desktop = desktop;
-        if (desktop.Windows is INotifyCollectionChanged windows)
+        if (desktop?.Windows is INotifyCollectionChanged windows)
             windows.CollectionChanged += (_, _) => UpdateWindowBackgrounds();
         if (Application.Current is { } app)
             app.ActualThemeVariantChanged += (_, _) => UpdateWindowBackgrounds();
@@ -97,7 +101,7 @@ internal static class ThemeSelection
     }
 
     /// <summary>The window's ground, and the Light theme's relief inside it (ClassicLook).</summary>
-    public static void ApplyWindowSurface(Window window)
+    public static void ApplyWindowSurface(MordorWindow window)
     {
         window.Background = Palette.Window;
         Classic(window);
@@ -142,9 +146,13 @@ internal static class ThemeSelection
     internal static void ApplyItemCommandTheme(Canvas canvas, params Button[] buttons) =>
         ApplyCommandButtonTheme(canvas, buttons);
 
-    public static void Attach(Window window)
+    public static void Attach(MordorWindow window)
     {
         ApplyWindowSurface(window);
+#if BROWSER
+        // a panel on the page has no system menu: the Options window chooses the theme there
+    }
+#else
         if (!OperatingSystem.IsWindows()) return;
 
         IntPtr themeMenu = IntPtr.Zero;
@@ -213,6 +221,7 @@ internal static class ThemeSelection
         window.Closed += (_, _) =>
             Win32Properties.RemoveWndProcHookCallback(window, hook);
     }
+#endif
 
     /// <summary>Takes a theme at once and saves it to settings.ini.</summary>
     internal static void Select(Choice choice)

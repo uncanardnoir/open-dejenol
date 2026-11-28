@@ -17,7 +17,7 @@ namespace Mordor.App;
 /// </summary>
 public static class PartyUnload
 {
-    public static async System.Threading.Tasks.Task Run(Window owner, Party party, string savesDir, Action<string> say)
+    public static async System.Threading.Tasks.Task Run(MordorWindow owner, Party party, string savesDir, Action<string> say)
     {
         if (party.Size > 1)   // UBound(Chars) > False (MAINMOD2.BAS:5926)
         {

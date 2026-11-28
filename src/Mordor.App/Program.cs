@@ -23,12 +23,13 @@ class Program
         // Not on a test run (MORDOR_TEST), which keeps to scratch folders and leaves the player's alone.
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MORDOR_TEST"))) Mordor.Core.UserFolders.MigrateAll();
         CrashLog.Install();
+        CrashLog.SessionStarted();   // a session before this one that never closed is said in crash.log
         // a save that could not be written, or a character file that would not read, is said in crash.log
         Mordor.Core.SafeFile.Log = CrashLog.Note;
         Mordor.Core.SaveRecovery.Log = CrashLog.Note;
         if (velopack != null) CrashLog.Write("the installer's start-up hooks", velopack);
         try { BuildAvaloniaApp().StartWithClassicDesktopLifetime(args); }
-        catch (Exception ex) { CrashLog.Write("fatal", ex); throw; }
+        catch (Exception ex) { CrashLog.Write("fatal", ex); CrashLog.SessionEnded(); throw; }
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

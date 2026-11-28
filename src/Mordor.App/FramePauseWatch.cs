@@ -10,7 +10,7 @@ namespace Mordor.App;
 /// </summary>
 public static class FramePauseWatch
 {
-    public static void Watch(Window frame)
+    public static void Watch(MordorWindow frame)
     {
         frame.PropertyChanged += (_, e) =>
         {

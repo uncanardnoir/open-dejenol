@@ -152,6 +152,7 @@ public static partial class SelfCheckProbe
             ["OptionsWindow.cs"] = "the port's own Options layout; its two font labels show the chosen fonts themselves",
             ["OptionsDialogs.cs"] = "frmDirectory, the port's own dialog",
             ["ImportWindow.cs"] = "the port's own import dialog, opened from Options and in the style of its dialogs",
+            ["SavesWindow.cs"] = "the port's own Saves window, opened from Options and in its style",
             ["OriginalBox.cs"] = "MsgBox, Windows' own box",
             ["TitleWindow.axaml"] = "the main menu, drawn to its own screenshot",
             ["TitleWindow.axaml.cs"] = "the main menu, drawn to its own screenshot",

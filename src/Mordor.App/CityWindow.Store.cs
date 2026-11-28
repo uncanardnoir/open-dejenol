@@ -1092,15 +1092,36 @@ public partial class CityWindow
         // A mod's columns widen the list by their own width, and with it the Buy Items panel, the
         // page and the window (PlaceService); EXIT and the check boxes keep their place from the
         // right. With none, nought: the form's own size.
-        void StoreWidth(double extra)
+        // DEVIATION (a GUI convenience): the window dragged bigger than the form (FormPage.Grow, ShowForm)
+        // gives the list the room - wider, and more rows - and what is under the list in the Buy Items
+        // panel, and EXIT, move down with it; the panels on the left stay as the form has them
+        double modExtra = 0, growW = 0, growH = 0;
+        var buyPanel = buyBox.Parent as Control;
+        double listH = buyList.Height, panelH = buyPanel?.Height ?? 0, exitTop = Canvas.GetTop(exitBtn);
+        double listBottom = Canvas.GetTop(buyList) + listH;
+        var underList = buyBox.Children.OfType<Control>()
+            .Where(c => c != buyList && Canvas.GetTop(c) >= listBottom - 1).Select(c => (Control: c, Top: Canvas.GetTop(c))).ToList();
+        void StoreLayout()
         {
-            page.Width = form.Client.Width + extra;
-            if (buyBox.Parent is Control panel) panel.Width = form.PixelsX(ServiceForms.Store.BuyBox.Width) + extra;
-            buyList.Width = form.PixelsX(listArea.Width) + extra;
-            Canvas.SetLeft(exitBtn, form.PixelsX(ServiceForms.Store.cmdExit.Left) + extra);
+            double across = modExtra + growW;
+            page.Width = form.Client.Width + across;
+            page.Height = form.Client.Height + growH;
+            if (buyPanel != null) { buyPanel.Width = form.PixelsX(ServiceForms.Store.BuyBox.Width) + across; buyPanel.Height = panelH + growH; }
+            buyList.Width = form.PixelsX(listArea.Width) + across;
+            buyList.Height = listH + growH;
+            foreach (var (c, top) in underList) Canvas.SetTop(c, top + growH);
+            Canvas.SetLeft(exitBtn, form.PixelsX(ServiceForms.Store.cmdExit.Left) + across);
+            Canvas.SetTop(exitBtn, exitTop + growH);
             if (optionsHost != null)
-                optionsHost.Width = form.PixelsX(ServiceForms.Store.ClientW - 60 - buyCaption.Left - buyCaption.Width) + extra;
+                optionsHost.Width = form.PixelsX(ServiceForms.Store.ClientW - 60 - buyCaption.Left - buyCaption.Width) + across;
         }
+        void StoreWidth(double extra) { modExtra = extra; StoreLayout(); }
+        form.Grow = (w, h) =>
+        {
+            if (w == growW && h == growH) return;
+            (growW, growH) = (w, h);
+            StoreLayout();
+        };
         // frmCityStore!lblCall = "UPDATE", lblCall_Change (FRMCTYS.BAS:479-502): the Identify panel,
         // the combine list and the Uncurse panel emptied and their buttons greyed, and the rows
         // redrawn (vsbItems_Change, which returns at once while the choice holds the list, 981).

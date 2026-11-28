@@ -203,6 +203,7 @@ public static partial class SelfCheckProbe
                 ("GuildLog.cs", "File.AppendAllText(Path.Combine(savesDir, TextName)", "GUILDLOG.TXT, a printout appended to"),
                 ("PortFiles.cs", "File.AppendAllText(p, text)", "crash.log and CHARSTAT.TXT, appended to"),
                 ("GuildLog.cs", "new BinaryWriter(buffer,", "builds the log in memory for SafeFile.WriteAllBytes"),
+                ("AutoBackups.cs", "new StreamWriter(m.Open()", "the manifest inside a zip built in memory for SafeFile.WriteAllBytes"),
             };
             string core = Path.Combine(PortTree.Root, "src", "Mordor.Core");
             var writes = new System.Text.RegularExpressions.Regex(@"(?<![\w.])File\.(WriteAll\w*|AppendAll\w*|Copy|Create|Open\w*)\(|new (BinaryWriter|StreamWriter|FileStream)\(");

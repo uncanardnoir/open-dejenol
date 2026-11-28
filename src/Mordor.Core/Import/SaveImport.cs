@@ -100,6 +100,7 @@ public static class SaveImport
     /// </summary>
     public static ImportResult Apply(OriginalSaves src, string savesDir, IEnumerable<string> characters, bool world, DateTime now)
     {
+        DungeonState.FlushPending();   // a save the browser page put off goes first, not over what is imported
         var chosen = new HashSet<string>(characters, StringComparer.Ordinal);
         var plan = Plan(src, savesDir);
         string? backup = Backup(savesDir, now);
@@ -127,7 +128,7 @@ public static class SaveImport
             if (!writtenNames.Contains(p.Leader)) continue;
             string file = "party-" + Character.SafeFileName(p.Leader) + ".json";
             SafeFile.WriteAllText(Path.Combine(savesDir, file),
-                JsonSerializer.Serialize(new { Leader = p.Leader, Members = p.Members }, new JsonSerializerOptions { WriteIndented = true }));
+                JsonSerializer.Serialize(new { Leader = p.Leader, Members = p.Members }, SaveJson.Options));
             written.Add(file);
         }
 

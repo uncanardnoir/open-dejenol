@@ -14,7 +14,7 @@ namespace Mordor.App;
 /// </summary>
 public static class InteractText
 {
-    public static async System.Threading.Tasks.Task<string> Ask(Window owner, string title, string label, int maxLength,
+    public static async System.Threading.Tasks.Task<string> Ask(MordorWindow owner, string title, string label, int maxLength,
                                                                  Func<string, (string? Tag, string? Refusal)> ok)
     {
         string answer = "-1";
@@ -23,7 +23,7 @@ public static class InteractText
         var cancel = new Button { Content = "Cancel", IsCancel = true };
 
         // fn170D's frmInteract, in its font through the Options fonts (UiFonts)
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title,
             Width = 380,

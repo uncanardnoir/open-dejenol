@@ -20,7 +20,7 @@ namespace Mordor.App;
 /// </summary>
 public sealed class HallWindow
 {
-    private readonly Window _win;
+    private readonly MordorWindow _win;
 
     public HallWindow(string gameDir)
     {
@@ -111,5 +111,5 @@ public sealed class HallWindow
         _win.Opened += (_, _) => exit.Focus();
     }
 
-    public System.Threading.Tasks.Task ShowDialog(Window owner) => OriginalBox.ShowOver(_win, owner);
+    public System.Threading.Tasks.Task ShowDialog(MordorWindow owner) => OriginalBox.ShowOver(_win, owner);
 }

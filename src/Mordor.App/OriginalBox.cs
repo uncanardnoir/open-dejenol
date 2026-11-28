@@ -12,11 +12,11 @@ namespace Mordor.App;
 public static class OriginalBox
 {
     /// <summary><c>MsgBox text, 64, title</c>.</summary>
-    public static System.Threading.Tasks.Task Tell(Window owner, string title, string text) =>
+    public static System.Threading.Tasks.Task Tell(MordorWindow owner, string title, string text) =>
         Show(owner, title, text, yesNo: false);
 
     /// <summary><c>MsgBox(text, 36, title) = 6</c>: true for Yes.</summary>
-    public static System.Threading.Tasks.Task<bool> YesNo(Window owner, string title, string text) =>
+    public static System.Threading.Tasks.Task<bool> YesNo(MordorWindow owner, string title, string text) =>
         Show(owner, title, text, yesNo: true);
 
     /// <summary>
@@ -24,7 +24,7 @@ public static class OriginalBox
     /// the Options window's <c>mc0208 &amp; mc020A</c> are 32 and 4 joined with VB's string
     /// operator, "324", which is 256 + 64 + 4 - so not the question mark meant, but No first.
     /// </summary>
-    public static System.Threading.Tasks.Task<bool> YesNoDefaultNo(Window owner, string title, string text) =>
+    public static System.Threading.Tasks.Task<bool> YesNoDefaultNo(MordorWindow owner, string title, string text) =>
         Show(owner, title, text, yesNo: true, defaultNo: true);
 
     /// <summary>
@@ -32,7 +32,7 @@ public static class OriginalBox
     /// (the default) and <paramref name="no"/> (Escape): true for the first. The update offer's
     /// "Update now" and "Later" (<see cref="Updates"/>).
     /// </summary>
-    public static System.Threading.Tasks.Task<bool> Ask(Window owner, string title, string text, string yes, string no) =>
+    public static System.Threading.Tasks.Task<bool> Ask(MordorWindow owner, string title, string text, string yes, string no) =>
         Show(owner, title, text, yesNo: true, yesText: yes, noText: no);
 
     /// <summary>
@@ -56,7 +56,7 @@ public static class OriginalBox
     /// to <paramref name="queryEnd"/> as well, and a Yes ends the program as the menu's Exit does:
     /// the shareware's menu (<see cref="Mordor.Core.LimitedVersion.CloseBoxAsksToExit"/>).
     /// </summary>
-    public static void RefuseCloseBox(Window w, System.Func<System.Threading.Tasks.Task<bool>>? queryEnd = null,
+    public static void RefuseCloseBox(MordorWindow w, System.Func<System.Threading.Tasks.Task<bool>>? queryEnd = null,
                                       System.Func<bool>? closeBoxAsks = null)
     {
         if (queryEnd != null)
@@ -108,7 +108,7 @@ public static class OriginalBox
     /// question a session end asks while it is there, over that frame. The frame's own close box
     /// is already refused by the frame.
     /// </summary>
-    public static void HostFrame(Window frame, System.Func<System.Threading.Tasks.Task<bool>> queryEnd) =>
+    public static void HostFrame(MordorWindow frame, System.Func<System.Threading.Tasks.Task<bool>> queryEnd) =>
         Frames.Add((frame, queryEnd));
 
     /// <summary>
@@ -122,7 +122,7 @@ public static class OriginalBox
         Frames.RemoveAll(f => f.Query == queryEnd);
 
     /// <summary>The screens that are up, oldest first, each with its part of MDIForm_QueryUnload.</summary>
-    private static readonly System.Collections.Generic.List<(Window Window, System.Func<System.Threading.Tasks.Task<bool>> Query)> Frames = new();
+    private static readonly System.Collections.Generic.List<(MordorWindow Window, System.Func<System.Threading.Tasks.Task<bool>> Query)> Frames = new();
 
     private static bool _asking;
 
@@ -154,7 +154,7 @@ public static class OriginalBox
     /// "Mordor 1.1" (MAIN.TXT:33-35). Only "If m009C = False" (240): the limited build, played on
     /// the shareware's data (<see cref="Mordor.Core.LimitedVersion"/>), says nothing on the way out.
     /// </summary>
-    public static System.Threading.Tasks.Task ThankYou(Window owner) =>
+    public static System.Threading.Tasks.Task ThankYou(MordorWindow owner) =>
         !Mordor.Core.LimitedVersion.SaysGoodbye ? System.Threading.Tasks.Task.CompletedTask :
         Tell(owner, "Mordor 1.1",
             "THANK YOU FOR PLAYING MORDOR!\n\n"
@@ -173,16 +173,16 @@ public static class OriginalBox
     /// owner still closing (the owner closes its dialogs before itself, and the await can come back
     /// in between), the next box is left up with no owner, keeping the program alive.
     /// </summary>
-    public static bool CanOwn(Window? owner) => owner != null && owner.IsVisible && !Going.Contains(owner);
+    public static bool CanOwn(MordorWindow? owner) => owner != null && owner.IsVisible && !Going.Contains(owner);
 
     /// <summary>Owners whose dialog was closed by their own closing or the program's end, until they are closed.</summary>
-    private static readonly System.Collections.Generic.HashSet<Window> Going = new();
+    private static readonly System.Collections.Generic.HashSet<MordorWindow> Going = new();
 
     /// <summary>
     /// <c>win.ShowDialog(owner)</c>, unless the owner has closed or is closing (<see cref="CanOwn"/>):
     /// then the dialog is not shown and the task is done at once, as if it had been dismissed.
     /// </summary>
-    public static async System.Threading.Tasks.Task ShowOver(Window win, Window owner)
+    public static async System.Threading.Tasks.Task ShowOver(MordorWindow win, MordorWindow owner)
     {
         if (!CanOwn(owner)) return;
         // a dialog asked to close by anything but itself - its owner closing (OwnerWindowClosing),
@@ -200,13 +200,13 @@ public static class OriginalBox
         catch (System.InvalidOperationException) when (!CanOwn(owner)) { }
     }
 
-    private static async System.Threading.Tasks.Task<bool> Show(Window owner, string title, string text, bool yesNo, bool defaultNo = false,
+    private static async System.Threading.Tasks.Task<bool> Show(MordorWindow owner, string title, string text, bool yesNo, bool defaultNo = false,
                                                                          string yesText = "Yes", string noText = "No")
     {
         if (!CanOwn(owner)) return false;
         bool yes = false;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = title,
             Width = 420, SizeToContent = SizeToContent.Height,

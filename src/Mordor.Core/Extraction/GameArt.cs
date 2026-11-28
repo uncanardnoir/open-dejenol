@@ -380,7 +380,7 @@ public static class GameArt
             helpTitle = File.Exists(Path.Combine(outDir, HelpFile)) ? hlp?.Title : null,
             notes,
         };
-        File.WriteAllText(Path.Combine(outDir, ManifestFile), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(Path.Combine(outDir, ManifestFile), JsonSerializer.Serialize(manifest, SaveJson.Options));
         return notes;
     }
 

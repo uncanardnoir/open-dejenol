@@ -36,21 +36,27 @@ public static class ImportWindow
     private static readonly IBrush Heading = FixedColour.ImportHeading;
     private static readonly IBrush Warn = FixedColour.ImportWarning;
 
-    public static async Task Run(Window owner, string gameDir, string savesDir, bool browse = true)
+    public static async Task Run(MordorWindow owner, string gameDir, string savesDir, bool browse = true)
     {
-        string path = gameDir;
-
+        string? path = gameDir;
         if (browse)
         {
+#if BROWSER
+            // a page's chooser gives no folder path: the chosen files are copied into the page's own
+            // file system first, and read from there (BrowserImport)
+            var (copied, problem) = await BrowserImport.OriginalIntoPage(owner);
+            if (problem != null) { await OriginalBox.Tell(owner, "Import Original Saves", problem); return; }
+            path = copied;
+#else
             var picked = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
                 Title = "Import - choose the original Mordor's DATA folder (or the folder with MORDOR.EXE)",
                 AllowMultiple = false,
             });
-            string? _path = picked.FirstOrDefault()?.TryGetLocalPath();
-            if (string.IsNullOrEmpty(_path)) return;
-            path = _path;
+            path = picked.FirstOrDefault()?.TryGetLocalPath();
+#endif
         }
+        if (string.IsNullOrEmpty(path)) return;
 
         string? data = OriginalSaves.FindDataDir(path);
         if (data == null)
@@ -114,7 +120,7 @@ public static class ImportWindow
     /// <summary>The preview, built and not shown: Mordor.UiCheck lays it out headless and presses its buttons.</summary>
     public sealed class PreviewForm
     {
-        public required Window Window { get; init; }
+        public required MordorWindow Window { get; init; }
         public required List<(CheckBox Box, string Name)> Characters { get; init; }
         public CheckBox? World { get; init; }
         public required Button Import { get; init; }
@@ -128,7 +134,7 @@ public static class ImportWindow
     /// <summary>The preview: what will be imported, ticked or not.</summary>
     public static PreviewForm BuildPreview(FontFamily font, OriginalSaves src, SaveImport.ImportPlan plan, string data, string savesDir)
     {
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = "Import Original Saves",
             Width = 640,

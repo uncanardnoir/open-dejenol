@@ -194,6 +194,15 @@ public static class Audio
             var channels = _channels;
             _session.FxVolume = _fxVolume;
             _session.WaveOutSetVolume = v => channels.DeviceVolume = v;
+#if BROWSER
+            // the page reports a sound dropped before any of it was heard, by name
+            var session = _session;
+            _channels.DroppedUnheard = (wave, how) =>
+            {
+                int n = Array.IndexOf(session.Wave, wave);
+                Console.WriteLine($"spike: fx {(n >= 0 ? SoundFiles.Names[n] : "wave " + wave)} {how} before it was heard");
+            };
+#endif
             AppDomain.CurrentDomain.ProcessExit += (_, _) => Shutdown();
         }
     }
@@ -329,12 +338,21 @@ public static class Audio
 
     private static void Effect(string name, WaveMixRoutine routine)
     {
+#if BROWSER
+        Console.WriteLine($"spike: fx {name} asked ({routine}){(!Enabled ? ", effects off" : FramePause.Paused ? ", paused" : "")}");
+#endif
         if (!Enabled) return;
         if (FramePause.Paused) return;   // WaveMixActivate(..., False) while minimised (FRMMAIN.BAS:210-212)
         if (_options.NoDing && string.Equals(name, "MESSAGE", StringComparison.OrdinalIgnoreCase)) return;
         if (_options.NoHelpSound && string.Equals(name, "HELP", StringComparison.OrdinalIgnoreCase)) return;
         int n = Array.FindIndex(SoundFiles.Names, s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase));
         if (n < 0) return;
+#if BROWSER
+        // the PC's sound thread has mixed everything up to now by the time a new sound comes: so
+        // does the page, which mixes only when its one thread is free, before this one can flush or
+        // reuse a channel that holds a sound not yet begun
+        AudioOut.CatchUp();
+#endif
         try { Session()?.Play(n, routine); } catch { }
     }
 
@@ -342,6 +360,14 @@ public static class Audio
 
     /// <summary>The player, made from <see cref="Init"/> - the synthesizer reads its SoundFont in the background.</summary>
     private static System.Threading.Tasks.Task<IMusicPlayer?>? _playerLoad;
+
+#if BROWSER
+    /// <summary>
+    /// The player's load, for the page to await before the title screen: a page has one thread, so
+    /// <see cref="Player"/> cannot wait for it there as the PC's does.
+    /// </summary>
+    internal static System.Threading.Tasks.Task PlayerLoaded => _playerLoad ?? System.Threading.Tasks.Task.CompletedTask;
+#endif
 
     /// <summary>The player, null when there is none (the synthesizer with no SoundFont: no music).</summary>
     private static IMusicPlayer? Player()

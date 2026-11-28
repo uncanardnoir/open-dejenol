@@ -17,7 +17,13 @@ public static class QuestMark
     /// <summary>A quest set and not done: a small gold "!".</summary>
     public const string ActiveMark = "!";
     /// <summary>A monster quest done (the creature slain), not yet cleared by the next Make Level: a green tick.</summary>
+#if BROWSER
+    // the browser build's fonts (Inter, the Liberation stand-ins) have no ✓ (U+2713), and a browser has
+    // no system fonts to fall back on: √ is the nearest mark they draw
+    public const string DoneMark = "√";
+#else
     public const string DoneMark = "✓";
+#endif
 
     public static readonly (byte R, byte G, byte B) ActiveColour = (240, 190, 50);
     public static readonly (byte R, byte G, byte B) DoneColour = (90, 210, 100);

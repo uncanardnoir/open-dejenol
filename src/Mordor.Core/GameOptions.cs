@@ -256,6 +256,8 @@ public sealed class PortSettings
     public string Limited { get; set; } = "";
     public string LastBackup { get; set; } = "";
     public string Character { get; set; } = "";
+    /// <summary>Minutes between automatic backups (AutoBackups.MinutesFor), empty for the default.</summary>
+    public string AutoBackupMinutes { get; set; } = "";
 
     /// <summary>Whether the file has a Character entry at all, empty or not.</summary>
     public bool HasCharacter { get; set; }
@@ -275,6 +277,7 @@ public sealed class PortSettings
             Limited = ini.Text(Section, "Limited"),
             LastBackup = ini.Text(Section, "LastBackup"),
             Character = ini.Text(Section, "Character"),
+            AutoBackupMinutes = ini.Text(Section, AutoBackups.SettingKey),
             HasCharacter = ini.Has(Section, "Character"),
             Frame = FramePlacement.Parse(ini.Text(Section, "Frame")),
         };
@@ -282,6 +285,9 @@ public sealed class PortSettings
 
     /// <summary>The frame window's last place, or null when none was saved or it does not read.</summary>
     public FramePlacement? Frame { get; set; }
+
+    /// <summary>One key's value, empty when it is not there (the port's own keys, as CloudSaves keeps its state).</summary>
+    public static string Read(string savesDir, string key) => Ini.Read(PathFor(savesDir)).Text(Section, key);
 
     /// <summary>
     /// One key, leaving the rest of the file alone, as WritePrivateProfileString does. False when it
@@ -412,6 +418,20 @@ public sealed class Ini
 
     public int Number(string section, string key, int fallback) =>
         int.TryParse(Text(section, key, "").Trim(), out int v) ? v : fallback;
+
+    /// <summary>Every key, with its section and value, in file order (the cloud's share of settings.ini, CloudSaves).</summary>
+    public IEnumerable<(string Section, string Key, string Value)> Entries()
+    {
+        string? section = null;
+        foreach (string line in _lines)
+        {
+            string t = line.Trim();
+            if (t.StartsWith('[') && t.EndsWith(']')) { section = t[1..^1].Trim(); continue; }
+            int eq = t.IndexOf('=');
+            if (section == null || eq <= 0 || t.StartsWith(';')) continue;
+            yield return (section, t[..eq].Trim(), t[(eq + 1)..].Trim());
+        }
+    }
 
     public void Set(string section, string key, string value)
     {

@@ -888,7 +888,7 @@ public sealed class ModUI
     /// A line of the Messages window's colour by role (a <see cref="ThemeKeys"/> name, ThemeKeys.Maroon for a
     /// foe's blow), or null: the theme then colours the line, Light and Dark each with its own value.
     /// Asked before <see cref="MessageLineColour"/>, and preferred to it: a colour of a mod's own is
-    /// drawn as it is in either theme. The first mod with a non-null answer decides. API version 15.
+    /// drawn as it is in either theme. The first mod with a non-null answer decides. API version 16.
     /// </summary>
     public Func<MessageLineInfo, string?>? MessageLineInk { get; set; }
 
@@ -1094,6 +1094,7 @@ public sealed class AutomapView
     private readonly Func<bool> _picking;
     private readonly Func<AutomapPosition?> _you;
     private readonly Func<AutomapSquare, AutomapRecord> _record;
+    private readonly Func<long> _mapVersion;
 
     /// <param name="shownLevel">The level the map shows now (hsbLevel.Value).</param>
     /// <param name="deepestLevel">The deepest it can be paged to (hsbLevel.Max).</param>
@@ -1105,16 +1106,27 @@ public sealed class AutomapView
     /// <param name="picking">Whether a pick is waiting.</param>
     /// <param name="you">Where the map's arrow stands, or null (see <see cref="You"/>); none given: null.</param>
     /// <param name="record">What the map has written down about a square (see <see cref="Record"/>); none given: nothing.</param>
+    /// <param name="mapVersion">A number that changes whenever the map's record does (see <see cref="MapVersion"/>); none given: 0.</param>
     public AutomapView(Func<int> shownLevel, Func<int> deepestLevel, Func<int, (int Width, int Height)> levelSize,
                        Action<int> showLevel, Action refresh, Action<string, Action<AutomapSquare?>> pick,
                        Action cancelPick, Func<bool> picking,
-                       Func<AutomapPosition?>? you = null, Func<AutomapSquare, AutomapRecord>? record = null)
+                       Func<AutomapPosition?>? you = null, Func<AutomapSquare, AutomapRecord>? record = null,
+                       Func<long>? mapVersion = null)
     {
         _shown = shownLevel; _deepest = deepestLevel; _size = levelSize; _show = showLevel;
         _refresh = refresh; _pick = pick; _cancel = cancelPick; _picking = picking;
         _you = you ?? (() => null);
         _record = record ?? (_ => default);
+        _mapVersion = mapVersion ?? (() => 0);
     }
+
+    /// <summary>
+    /// A number that changes whenever what <see cref="Record"/> answers may have changed (API version 15),
+    /// and differs between maps: the same number twice means the map's record is as it was, so a mod
+    /// that worked something out from it need not read it all again. 0 when the game cannot say: then
+    /// it must be read again.
+    /// </summary>
+    public long MapVersion => _mapVersion();
 
     /// <summary>
     /// Where the party stands, as the map's own arrow shows it (API version 14): its square and facing.

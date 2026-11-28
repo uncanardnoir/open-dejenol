@@ -22,7 +22,7 @@ static class LegacyInstallerCheck
             .ToDictionary(k => k, Environment.GetEnvironmentVariable);
         bool limited = LimitedVersion.On;
         GameFolderWindow? gate = null;
-        Window? menu = null;
+        MordorWindow? menu = null;
         try
         {
             string? supplied = Environment.GetEnvironmentVariable("MORDOR_LEGACY_INSTALLER");
@@ -47,7 +47,7 @@ static class LegacyInstallerCheck
                 Environment.SetEnvironmentVariable("MORDOR_CRASHLOG", Path.Combine(scratch, "crash.log"));
                 string? accepted = null;
                 gate = (GameFolderWindow)GameFolderWindow.FirstWindow(GameFolder.Resolve(), path =>
-                { accepted = path; return menu = new Window { Width = 200, Height = 100 }; }, null,
+                { accepted = path; return menu = new MordorWindow { Width = 200, Height = 100 }; }, null,
                     offer ? new[] { package } : Array.Empty<string>());
                 gate.PickInstaller = _ => Task.FromResult<string?>(package);
                 gate.Show(); Pump();

@@ -29,13 +29,13 @@ namespace Mordor.App;
 /// MORDOR.INI and said only "Is BasePath in MORDOR.INI correct?" when it could not
 /// (MAINMOD.BAS:1193-1196).
 /// </summary>
-public sealed class GameFolderWindow : Window
+public sealed class GameFolderWindow : MordorWindow
 {
     /// <summary>Asks the player for a folder; null when they cancel. Replaceable, for the headless check.</summary>
-    public Func<Window, Task<string?>> PickFolder { get; set; } = AskForFolder;
+    public Func<MordorWindow, Task<string?>> PickFolder { get; set; } = AskForFolder;
 
     /// <summary>Asks the player for an installer; null when they cancel. Replaceable, for the headless check.</summary>
-    public Func<Window, Task<string?>> PickInstaller { get; set; } = AskForInstaller;
+    public Func<MordorWindow, Task<string?>> PickInstaller { get; set; } = AskForInstaller;
 
     /// <summary>Called with a playable Mordor's folder once one has been picked (and remembered).</summary>
     public Action<string>? Accepted { get; set; }
@@ -265,7 +265,7 @@ public sealed class GameFolderWindow : Window
         return true;
     }
 
-    private static async Task<string?> AskForFolder(Window owner)
+    private static async Task<string?> AskForFolder(MordorWindow owner)
     {
         var picked = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
@@ -275,7 +275,7 @@ public sealed class GameFolderWindow : Window
         return picked.FirstOrDefault()?.TryGetLocalPath();
     }
 
-    private static async Task<string?> AskForInstaller(Window owner)
+    private static async Task<string?> AskForInstaller(MordorWindow owner)
     {
         IStorageFolder? start = null;
         try
@@ -303,8 +303,8 @@ public sealed class GameFolderWindow : Window
     /// which hands over to <paramref name="start"/>'s window (and <paramref name="becomeMain"/>)
     /// once one is picked. <paramref name="start"/> is never called without a playable folder.
     /// </summary>
-    public static Window FirstWindow(GameFolderResolution found, Func<string, Window> start, Action<Window>? becomeMain = null, IReadOnlyList<string>? downloads = null,
-                                     Func<string, Task<string?>>? prepare = null, Action<Window>? afterLocate = null)
+    public static MordorWindow FirstWindow(GameFolderResolution found, Func<string, MordorWindow> start, Action<MordorWindow>? becomeMain = null, IReadOnlyList<string>? downloads = null,
+                                     Func<string, Task<string?>>? prepare = null, Action<MordorWindow>? afterLocate = null)
     {
         if (found.IsPlayable)
         {
@@ -334,9 +334,9 @@ public sealed class GameFolderWindow : Window
     /// <paramref name="then"/> makes of the outcome (null, or what went wrong), makes it the main
     /// window (<paramref name="becomeMain"/>) and goes. Closed meanwhile, it shows nothing more.
     /// </summary>
-    public static Window WhilePreparing(string dir, Func<string, Task<string?>> prepare, Func<string?, Window> then, Action<Window>? becomeMain = null)
+    public static MordorWindow WhilePreparing(string dir, Func<string, Task<string?>> prepare, Func<string?, MordorWindow> then, Action<MordorWindow>? becomeMain = null)
     {
-        var wait = new Window
+        var wait = new MordorWindow
         {
             Title = "OpenDejenol " + Updates.Version,
             Width = 420,
@@ -372,8 +372,10 @@ public sealed class GameFolderWindow : Window
     }
 
     /// <summary>The desktop lifetime's main window becomes <paramref name="w"/>.</summary>
-    public static void MakeMain(Window w)
+    public static void MakeMain(MordorWindow w)
     {
+#if !BROWSER
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime life) life.MainWindow = w;
+#endif
     }
 }

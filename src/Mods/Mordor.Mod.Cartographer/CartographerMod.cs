@@ -137,7 +137,7 @@ public sealed class CartographerMod : IMod, IModLifecycle
         _settings = ctx.Settings;
         ctx.UI.AutomapMenu = Menu;
         ctx.UI.AutomapMarks = Marks;
-        ctx.UI.AutomapHover = (_, square) => Hovered = square;
+        ctx.UI.AutomapHover = (_, square) => { Hovered = square; _hoverOnly = true; };
         ctx.UI.AutomapClick = Click;
         ctx.UI.AutomapInfo = Info;
         void ReportWindow(string what, Exception ex) { try { ctx.Log.Error(what, ex); } catch { } }
@@ -208,6 +208,21 @@ public sealed class CartographerMod : IMod, IModLifecycle
 
     private int _notesVersion;
 
+    /// <summary>The Automap's hover was the last thing to change before the marks are asked for (see <see cref="Marks"/>).</summary>
+    private bool _hoverOnly;
+
+    /// <summary>The routes to the destination from everywhere (see <see cref="Work"/>), and what they were made for.</summary>
+    private RouteMap? _routes;
+    private string? _routesKey;
+    private long _routesVersion;
+
+    /// <summary>
+    /// The route last worked out, in full: the status line and what its actions are made of (steps, turns,
+    /// stairs, portals, waypoints, hazards) and whether it crosses fog or ends unexplored. The status line
+    /// says the actions alone; this is for the self-check.
+    /// </summary>
+    public string? LastDetail { get; private set; }
+
     /// <summary>The route last worked out, what it was worked out for, and its status line.</summary>
     private (string Key, Route? Route, string? Line)? _last;
 
@@ -226,35 +241,94 @@ public sealed class CartographerMod : IMod, IModLifecycle
         if (RouteTo is not { } to) return (null, null);
         var rules = Rules();
         var you = RouteFrom == null ? view.You : null;
+        // the party has reached the destination: the route is over, as if cleared from the menu
+        if (you != null && you.Square == to)
+        {
+            RouteTo = null;
+            _last = null;
+            LastDetail = null;
+            return (null, null);
+        }
         string key = $"{RouteFrom}|{you}|{to}|{rules.UseWaypoints}|{rules.PortalCost}|{string.Join(",", rules.Penalties.Select(p => $"{p.Key}{p.Value}"))}|{_notesVersion}|{view.DeepestLevel}";
         if (!fresh && _last is { } l && l.Key == key) return (l.Route, l.Line);
 
         Route? route = null;
         string line;
+        string? detail = null;
         string toText = Where(to);
         if (RouteFrom == null && you == null)
             line = $"Route to {toText}: where you are is not known.";
         else
         {
             var from = RouteFrom ?? you!.Square;
-            route = RoutePlanner.Plan(view.LevelSize, view.DeepestLevel, view.Record, Notes.Waypoints, rules, from, you?.Facing, to);
+            // the routes to the destination from everywhere, worked out again only when the destination, the
+            // rules, the waypoints or the map changed - the party walking along asks the same map. The game
+            // says when its map changed (MapVersion, API version 15), so the map is read again only then; a
+            // game that cannot say (0) has it compared square by square (Matches).
+            string mapKey = $"{to}|{rules.UseWaypoints}|{rules.PortalCost}|{string.Join(",", rules.Penalties.Select(p => $"{p.Key}{p.Value}"))}|{_notesVersion}|{view.DeepestLevel}";
+            long mapVersion = view.MapVersion;
+            bool same = _routesKey == mapKey
+                        && (mapVersion != 0 ? mapVersion == _routesVersion
+                                            : _routes != null && _routes.Matches(view.LevelSize, view.DeepestLevel, view.Record));
+            // only the map changed (a step onto new ground, a wall found): the step is drawn first with the
+            // route as it was, and the routes worked out again straight after (Later) - exploring never waits
+            // on them. Anything the player changed (the destination, the rules, the waypoints) is at once.
+            if (!same && !_buildNow && _routesKey == mapKey && _last is { } shown
+                && SynchronizationContext.Current is { } ui)
+            {
+                if (!_buildPending)
+                {
+                    _buildPending = true;
+                    Later(ui, view);
+                }
+                return (shown.Route, shown.Line);
+            }
+            _buildNow = false;
+            if (!same)
+            {
+                _routes = RouteMap.Build(view.LevelSize, view.DeepestLevel, view.Record, Notes.Waypoints, rules, to);
+                _routesKey = mapKey;
+                _routesVersion = mapVersion;
+            }
+            route = _routes?.From(from, you?.Facing);
             string head = RouteFrom == null ? $"Route to {toText}" : $"Route {Where(from)} to {toText}";
             if (route == null) line = RouteFrom == null ? $"No known route to {toText}." : $"No known route from {Where(from)} to {toText}.";
             else if (route.Actions == 0) line = RouteFrom == null ? $"{head}: you are there." : $"{head}: 0 actions.";
             else
             {
+                // the status line says the actions alone; what they are made of is kept for the self-check
+                line = $"{head}: {Count(route.Actions, "action", "actions")}";
                 var parts = new List<string> { Count(route.Steps, "step", "steps"), Count(route.Turns, "turn", "turns") };
                 if (route.Stairs > 0) parts.Add(Count(route.Stairs, "stairs", "stairs"));
                 if (route.Portals > 0) parts.Add(Count(route.Portals, "Ethereal Portal", "Ethereal Portals") + $" at {rules.PortalCost ?? 0}");
                 if (route.Waypoints > 0) parts.Add(Count(route.Waypoints, "waypoint", "waypoints"));
                 if (route.Extra > 0) parts.Add($"+{route.Extra} for hazards");
-                line = $"{head}: {Count(route.Actions, "action", "actions")} ({string.Join(", ", parts)}).";
-                if (route.ThroughFog) line += " Walls in fog are not on the map.";
-                if (route.EndsUnexplored) line += " It ends on a square not yet explored.";
+                detail = $"{line} ({string.Join(", ", parts)}).";
+                if (route.ThroughFog) detail += " Walls in fog are not on the map.";
+                if (route.EndsUnexplored) detail += " It ends on a square not yet explored.";
             }
         }
         _last = (key, route, line);
+        LastDetail = detail ?? line;
         return (route, line);
+    }
+
+    private bool _buildPending, _buildNow;
+
+    /// <summary>
+    /// The routes worked out again a moment after a step changed the map, once the step is drawn: the
+    /// marks asked for again (view.Refresh), this time building at once.
+    /// </summary>
+    private async void Later(SynchronizationContext ui, AutomapView view)
+    {
+        try
+        {
+            await Task.Delay(30);
+            _buildPending = false;
+            _buildNow = true;
+            ui.Post(_ => { try { view.Refresh(); } catch { } }, null);
+        }
+        catch { _buildPending = false; }
     }
 
     /// <summary>The Automap's status line while a route is shown (<see cref="ModUI.AutomapInfo"/>).</summary>
@@ -313,7 +387,11 @@ public sealed class CartographerMod : IMod, IModLifecycle
             if (to.Level == level) marks.Add(AutomapMark.Arrow(h.X, h.Y, to.X, to.Y, Palette.Waypoint));
         }
         if (Highlighted is { } d && d.Level == level) marks.Add(AutomapMark.Frame(d.X, d.Y, Palette.Highlight, bold: true));
-        if (Work(view, fresh: true).Route is { } route) RouteMarks(route, level, marks);
+        // the marks asked for again because the pointer moved onto another square: the map and the party are
+        // as they were, so the route is too - worked out afresh at every hover, it made the map lag
+        bool fresh = !_hoverOnly;
+        _hoverOnly = false;
+        if (Work(view, fresh).Route is { } route) RouteMarks(route, level, marks);
         return marks;
     }
 

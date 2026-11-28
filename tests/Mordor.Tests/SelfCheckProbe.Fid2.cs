@@ -289,7 +289,8 @@ public static partial class SelfCheckProbe
         Check("the ailment clock redraws without sub0956", Between(dun, "    private void AilmentTick()", "finally { _inAilment = false; }").Contains("Redraw(sub0956: false);"), true);
         foreach (var (file, what) in new[] { ("DungeonWindow.Mdi.cs", "dungeon"), ("CityWindow.Mdi.cs", "town") })
             Check($"the {what} Look page walks LoadAllFrom, which is in record order",
-                  PortSource("src/Mordor.App", file).Contains("saved = Character.LoadAllFrom(SavesDir);") && PortSource("src/Mordor.App", file).Contains("LookAround.Roster(_party.Members, saved);") && PortSource("src/Mordor.Core", "Character.cs").Contains("Roster.Saved(savesDir).Select(p => p.Ch).ToList();"), true);
+                  (PortSource("src/Mordor.App", file).Contains("saved = Character.LoadAllFrom(SavesDir);")
+                   || PortSource("src/Mordor.App", file).Contains("try { saved = SavedForWalk(); }") && PortSource("src/Mordor.App", file).Contains("return Roster.Order(SavesDir, found, c => c.Name);")) && PortSource("src/Mordor.App", file).Contains("LookAround.Roster(_party.Members, saved);") && PortSource("src/Mordor.Core", "Character.cs").Contains("Roster.Saved(savesDir).Select(p => p.Ch).ToList();"), true);
     }
 
     /// <summary>

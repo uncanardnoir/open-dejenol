@@ -217,6 +217,26 @@ public sealed class ModHost
         }
     }
 
+    /// <summary>
+    /// A mod already in the program - its entry type compiled in, its mod.json carried with it - found
+    /// as <see cref="Discover"/> finds one in a folder, and loaded from that type in place of an
+    /// assembly from disk. For a build that cannot load assemblies from a folder (the browser's,
+    /// which compiles the mods that come with the port into itself); <paramref name="where"/> stands
+    /// for the folder in the log. A mod id found already is skipped, as a second folder's is.
+    /// </summary>
+    public void AddBuiltIn(ModManifest manifest, Type entryType, string where)
+    {
+        if (_discovered.Any(d => string.Equals(d.Id, manifest.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            Problem($"mods: {where} has the same id as one already found ({manifest.Id}); skipped");
+            return;
+        }
+        string? problem = manifest.Problem;
+        _discovered.Add(new DiscoveredMod(where, manifest, problem));
+        if (problem != null) { Problem($"mods: {where}: {problem}"); return; }
+        _entryTypes[manifest.Id] = entryType;
+    }
+
     public bool IsEnabled(string id) => Settings.IsEnabled(id);
 
     // --------------------------------------------------------------------------------- loading

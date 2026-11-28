@@ -27,7 +27,7 @@ namespace Mordor.App;
 /// </summary>
 internal static class PartyOptionsDialog
 {
-    public static void Show(Window owner, Party party, Action closed)
+    public static void Show(MordorWindow owner, Party party, Action closed)
     {
         var characterPage = new FormPage(1650, 1800, new FormRect(0, 0, 1650, 1800));
         var who = FormPage.List(characterPage.Root, new FormRect(0, 0, 1650, 1800));
@@ -126,7 +126,7 @@ internal static class PartyOptionsDialog
         // through sub0784 (FRMPINFO.BAS): the Options fonts, UiFonts. It had been the frame's Cascadia Mono.
         // bm6.png's arrangement: the list with OK under it on the left, the Defaults frame the whole
         // height on the right, the window no bigger than they are
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = "Party Options",
             SizeToContent = SizeToContent.WidthAndHeight,

@@ -20,7 +20,7 @@ namespace Mordor.App;
 /// Items change that copy; Change Password and Save Exchange write it at once, Unload writes it
 /// (mdrcharUnload saves before it clears), and Run takes it into the game as it stands.
 /// </summary>
-public partial class TitleWindow : Window
+public partial class TitleWindow : MordorWindow
 {
     /// <summary>The player's Mordor folder, set at start from <see cref="GameFolder"/> before this window is made.</summary>
     public static string GameDir { get; set; } = "";
@@ -36,10 +36,40 @@ public partial class TitleWindow : Window
     /// <summary><c>Chars(Me)</c>: the loaded character, or null when its name is blank.</summary>
     private Character? _loaded;
 
+    /// <summary>The automatic backups begun this run (AutoBackups): at the first title screen, then on a timer.</summary>
+    private static bool _backedUp;
+
+    /// <summary>The timer of the automatic backups, stopped when the player chose only at start.</summary>
+    private static Avalonia.Threading.DispatcherTimer? _backupTimer;
+
+    /// <summary>A backup of the saves of the game folder in use (AutoBackups), a failure said in crash.log.</summary>
+    public static AutoBackups.Entry? TakeBackup()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(GameDir)) return null;
+            return AutoBackups.Take(Saves.DirFor(GameDir), DateTime.Now);
+        }
+        catch (Exception ex) { CrashLog.Write("taking the automatic backup of the saves", ex); return null; }
+    }
+
+    /// <summary>
+    /// The backups from now on every <paramref name="minutes"/>, between the game's own actions (a timer on
+    /// its thread, so a backup never catches a save half done); 0 for none but the one at start.
+    /// </summary>
+    public static void ScheduleBackups(int minutes)
+    {
+        _backupTimer?.Stop();
+        _backupTimer = null;
+        if (minutes <= 0) return;
+        _backupTimer = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMinutes(minutes), Avalonia.Threading.DispatcherPriority.Background,
+                                                              (_, _) => TakeBackup());
+        _backupTimer.Start();
+    }
+
     public TitleWindow()
     {
         InitializeComponent();
-        KeyboardHome.Follow(this);   // Linux: keys come here, not to a window only hidden (issue #6)
         ThemeSelection.Attach(this);
         // away from Windows, the form's Windows faces drawn in their Liberation twins (PortFonts)
         if (PortFonts.StandIn)
@@ -100,6 +130,16 @@ public partial class TitleWindow : Window
                 if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime quit)
                     quit.Shutdown(0);
                 return;
+            }
+            // the port's own safety net: the saves as they stand put into saves\BACKUP\auto, once a run,
+            // before anything of this run writes to them (AutoBackups) - nothing when they are unchanged
+            if (!_backedUp)
+            {
+                _backedUp = true;
+                TakeBackup();
+                // and every quarter hour after, between the game's own actions (a timer on its thread),
+                // so a backup never catches a save half done; nothing when the saves are unchanged
+                ScheduleBackups(AutoBackups.MinutesFor(SavesDir));
             }
             SaveFormat.Stamp(SavesDir, Updates.Version);
             // Sub Main's sub03E3 (MAINMOD2.BAS:6437), before the data is read and so before any box
@@ -582,7 +622,7 @@ public partial class TitleWindow : Window
 
         var list = new ListBox { ItemsSource = rows, Height = 260, SelectedIndex = saved.Count > 0 ? 0 : -1 };
         var exit = new Button { Content = "Exit", IsCancel = true };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = "Character List", Width = 420, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Palette.Window,

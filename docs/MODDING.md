@@ -29,7 +29,8 @@ and the first mod.
 | `PartyGoldTo` and `CombatEngine.GoldTo` removed (the dungeon's gold is always monGetGold's even share, with any mod); `TownIncomeToBank` replaced by `TownIncomeBank` (the member whose account a sale's gold goes into, or null for the seller's hand; `TownIncome.Party`); `TownArrivalAction.PartyPool` with `TownArrivalAnswer.PoolTo` (the Bank's Party Pool into one member's account, `Party.PoolOnHandToBank`); `ShortfallAnswer.From` (who covers a shortfall, in order) and a shortfall now covered from the givers' bank accounts only; `ModChoiceSpec.OptionDescriptions` (a tooltip per option) - API version 12 | built (2026-10-25, for the Quality of Life mod's Town gold) |
 | The Automap hooks (see "The Automap" under **UI** below): `ModUI.AutomapMenu` (items for the right-click menu, whose first item is the original's re-plot), `AutomapMarks` (tints, frames and arrows drawn on the map's own squares), `AutomapHover`, `AutomapClick`; `AutomapView` (`ShownLevel`, `DeepestLevel`, `LevelSize`, `ShowLevel`, `Refresh`, `PickSquare`, `CancelPick`, `Picking`), `AutomapSquare`, `AutomapMark`, `AutomapMenuItem`; `ModHost.AutomapHooked`; `AutomapLayout.SquareAt` - API version 13 | built (2026-10-26, for the Cartographer mod) |
 | What the Automap shows, for a mod's own reckoning: `AutomapView.You` (the square and facing its arrow is drawn with, `AutomapPosition`; null in town and while lost, when it draws none) and `AutomapView.Record(square)` (`AutomapRecord`: whether the square has been walked, and the flag word the map draws it from - never the maze); `ModUI.AutomapInfo` (a line in place of the status line's "You are at ...", asked straight after the marks) - API version 14 | built (2026-11-16, for the Cartographer mod's routes) |
-| Colours by role: the game's colours are a short list of roles (`ThemeKeys`: the window's, a list's and a field's grounds, a bevel's lines, the text's ink, the form's navy, blue, maroon and green, a warning's, a name's, a selection's), each with one value in the Light theme - the original's Windows 3.1 palette - and one in the Dark, published as application resources under those names. A mod's window takes its colours from them (`Application.Current.FindResource(ThemeKeys.Text)`), and follows a change of theme with nothing of its own; a colour of a mod's own is drawn as it is in either theme. `ModUI.MessageLineInk` colours a Messages line by role (the Quality of Life mod's color-coded lines: the party green, the foes maroon, a chest a warning's, a join magic), and is asked before `MessageLineColour` - API version 15 | built (2026-11-27, with the Light and Dark themes) |
+| When the Automap's record changed: `AutomapView.MapVersion`, a number that changes with it, so a mod that worked something out from the record reads it again only then - API version 15 | built (2026-11-22, for the Cartographer mod's routes) |
+| Colours by role: the game's colours are a short list of roles (`ThemeKeys`: the window's, a list's and a field's grounds, a bevel's lines, the text's ink, the form's navy, blue, maroon and green, a warning's, a name's, a selection's), each with one value in the Light theme - the original's Windows 3.1 palette - and one in the Dark, published as application resources under those names. A mod's window takes its colours from them (`Application.Current.FindResource(ThemeKeys.Text)`), and follows a change of theme with nothing of its own; a colour of a mod's own is drawn as it is in either theme. `ModUI.MessageLineInk` colours a Messages line by role (the Quality of Life mod's color-coded lines: the party green, the foes maroon, a chest a warning's, a join magic), and is asked before `MessageLineColour` - API version 16 | built (2026-11-27, with the Light and Dark themes) |
 | Events `BlowLanded`, `HitsChanged`, `FightStarted/Ended`; restyling; data and asset mods | not yet |
 
 The Store's alignment choice is back to the original's lock by default; the unlocked choice is in the Quality of Life
@@ -369,8 +370,8 @@ settings (**Route settings...** on the Automap's menu: waypoints, hazards) are n
   whichever way is best), while a route is shown, **Clear route**, and **Route settings...** (below). The route is drawn in Tableau's green, #59A14F:
   an arrow along each straight run of steps, the start framed, the end framed bold, and both ends of a stairs or
   waypoint move framed; on each level, its part. The status line (`AutomapInfo`) says what it costs - `Route to
-  12,5,3: 23 actions (17 steps, 4 turns, 1 stairs, 1 waypoint, +2 for hazards).` (the parts that are nought left out
-  but steps and turns), `Route 3,4,1 to 12,5,3: ...` from another square, `No known route to 12,5,3.`, or `Route to
+  12,5,3: 23 actions` (the actions alone; what they are made of - steps, turns, stairs, portals, waypoints, hazards - the
+  mod keeps as `LastDetail` for the self-check), `Route 3,4,1 to 12,5,3: 23 actions` from another square, `No known route to 12,5,3.`, or `Route to
   12,5,3: where you are is not known.` while lost. A route to here follows the party as it walks and turns (the map
   asks for the marks at every step). It is reckoned on the map's own record alone (`view.Record`, `view.You`) - what
   the player can see on the map, never the maze:
@@ -378,12 +379,11 @@ settings (**Route settings...** on the Automap's menu: waypoints, hazards) are n
     `t` on stairs the map shows, which lands on the same square a level down or up, facing the same way (UseStairs).
     There is no step back in the game, so none here. Shift with a turn (a turn and a step) counts as the two it is;
   - only walked squares (drawn black) are walked through, and a waypoint's destination; the destination may be any
-    square, one never walked only as the last step (`It ends on a square not yet explored.`);
+    square, one never walked only as the last step;
   - a wall on the map blocks, and the level's edges are walls; a door, or a secret door once found, does not. A secret
     door not found is on the map as a wall, and so it is here;
   - walls are written down from every square stood on out of fog (MapRecord.OnEntry), so the only edges the map cannot
-    know are those between two squares stood on only in fog: taken as drawn, open, and said (`Walls in fog are not on
-    the map.`);
+    know are those between two squares stood on only in fog: taken as drawn, open;
   - a facing square the map shows turns the party as the game does (MAZEMOD.BAS:1714-1729); a rotator leaves it facing
     any way, counted at its worst, one turn to go on;
   - a teleporter or a chute the map shows is never stepped onto (where it leads, the map does not say) unless it is the
@@ -447,6 +447,13 @@ The loader looks, in this order, in
    `%LOCALAPPDATA%\OpenDejenol.Game\current\mods\`, which each update replaces: put your own mods in the first.
 
 `MORDOR_MODS` (folders separated by `;`) replaces both. A mod id found twice is taken from the first folder.
+
+The browser build (`src/Mordor.App.Browser`) has no mods folder and cannot load a DLL from one. It compiles the
+four mods that come with the port into itself, with `BROWSER` defined, and carries each mod.json as a resource;
+`BrowserMods` hands them to the host (`ModHost.AddBuiltIn`) after the folders are looked in, and from there they are
+listed, switched and run as on the PC. A mod of your own cannot be added to it. Mod sources compiled there get the
+browser's implicit usings and its `MordorWindow` (a panel on the page): Cartographer's route settings window is a
+`MordorWindow` there (`#if BROWSER` in RouteSettingsWindow.cs), since a page has no `Window`s.
 
 ```
 mods\
@@ -706,6 +713,9 @@ public sealed class Entry : Mordor.Modding.IMod
     bit numbers: the east and north walls and doors, a secret door once found, the seven features stepping on it
     records, the ones perception noticed). Nothing for a square off the level or past the deepest. It is the map's
     record and never the maze: a secret door not found is a wall here, as on the map.
+  - `view.MapVersion` (API version 15): a number that changes whenever what `Record` answers may have changed, and
+    differs between maps; the same number twice means the record is as it was, so a mod need not read it all again
+    (the Cartographer's routes). 0 when the game cannot say.
   Every one of these calls into a mod is guarded: a throw disables the mod, and the Automap carries on with what the
   other mods give, or the original's.
 - **Actions** (moments the mod may act, each awaited by the game before it goes on; null = nothing happens there):

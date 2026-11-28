@@ -26,7 +26,7 @@ namespace Mordor.App;
 /// </summary>
 public static class DirectoryDialog
 {
-    public static async System.Threading.Tasks.Task<string?> Ask(Window owner, string tag, string savesDir)
+    public static async System.Threading.Tasks.Task<string?> Ask(MordorWindow owner, string tag, string savesDir)
     {
         string root = Path.GetFullPath(savesDir);
         string start = Path.Combine(root, "BACKUP");
@@ -41,7 +41,7 @@ public static class DirectoryDialog
         var ok = new Button { Content = "OK", IsDefault = true, Width = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
         var cancel = new Button { Content = "Cancel", IsCancel = true, Width = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
 
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = "Select " + tag + " Directory",
             Width = 420, SizeToContent = SizeToContent.Height, CanResize = false,
@@ -117,7 +117,7 @@ public static class DirectoryDialog
 /// </summary>
 public static class FontDialog
 {
-    public static bool Choose(Window owner, ref string font, ref int size)
+    public static bool Choose(MordorWindow owner, ref string font, ref int size)
     {
         if (!OperatingSystem.IsWindows()) return false;
         IntPtr hwnd = owner.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;

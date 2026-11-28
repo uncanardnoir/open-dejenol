@@ -39,6 +39,10 @@ internal static class ModStartup
             }
             var host = new ModHost(new ModSettingsStore(settings), Log, CrashLog.Note);
             host.Discover(ModHost.DefaultRoots(gameDir, AppContext.BaseDirectory));
+#if BROWSER
+            // a page loads no assemblies from a folder: the mods that come with the port are compiled in
+            BrowserMods.AddTo(host);
+#endif
             host.LoadEnabled();
             // the game's "Cast on Who?" box for a mod's window (ModGame.AskCastOnWho)
             host.CastOnWhoBox = PickList.ForMods;
@@ -61,7 +65,7 @@ internal static class ModStartup
     /// A save made with mods that are not running now: say so, once per character per session,
     /// with an OK box. The character loads either way.
     /// </summary>
-    public static async System.Threading.Tasks.Task WarnIfModsMissing(Avalonia.Controls.Window owner, Character ch)
+    public static async System.Threading.Tasks.Task WarnIfModsMissing(MordorWindow owner, Character ch)
     {
         var missing = ModHost.Active.MissingFrom(ch.ModsWhenLoaded);
         if (missing.Count == 0 || !Warned.Add(ch.Name.TrimEnd())) return;

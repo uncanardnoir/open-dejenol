@@ -107,6 +107,12 @@ public partial class DungeonWindow
         };
     }
 
+    /// <summary>
+    /// Whether the browser's phone screen covers the frame's windows, so that what only draws them can
+    /// wait until they are shown (DungeonWindow.Phone, browser only; with none, nothing is covered).
+    /// </summary>
+    partial void PhoneCovers(ref bool covered);
+
     private void RetitleDungeon()
     {
         if (_dungeonChild == null) return;
@@ -117,6 +123,10 @@ public partial class DungeonWindow
         // a lone character keeps "Dungeon (Name)" once that has run: see CaptionNamed.
         _dungeonChild.Title = _party.Size > 1 || _captionNamed ? $"Dungeon ({_ch.Name.TrimEnd()})" : "Dungeon";
         _characterChild.Title = $"\"{_ch.Name.TrimEnd()}\"";
+        // the browser's phone screen covers the character window and the toolbar: drawn again when they are shown
+        bool covered = false;
+        PhoneCovers(ref covered);
+        if (covered) return;
         _charPanel.ShowPartyPosition(_party.SelectedIndex + 1, _party.Size);
         _charPanel.Show(_ch);
         Tools.Show(_ch, Lookup);
@@ -308,7 +318,20 @@ public partial class DungeonWindow
 
     private void ApplyWindowLayout() => _frame.Apply(Leader, DialogOwner.Screens);
 
-    private void SaveWindowLayout() => _frame.Save(_party.Members);
+    /// <summary>
+    /// Every window's placement onto the party, unless the browser's phone screen is up in place of the
+    /// frame: opened on the phone's small screen, the windows were pulled back onto it
+    /// (WindowLayout.KeptOnScreen), and the characters keep the layout they had (see CityWindow's).
+    /// </summary>
+    private void SaveWindowLayout()
+    {
+        bool up = false;
+        PhoneScreen(ref up);
+        if (!up) _frame.Save(_party.Members);
+    }
+
+    /// <summary>Whether the browser's phone screen is up in place of the frame (DungeonWindow.Phone; with none, never).</summary>
+    partial void PhoneScreen(ref bool up);
 
     private (double W, double H) ScaledFrameSize() => _frame.ScaleArea(DialogOwner.Screens);
 
@@ -367,13 +390,52 @@ public partial class DungeonWindow
     /// </summary>
     private void RefreshAreaLook() => _charPanel.ShowLook(WalkHere().Here);
 
+    /// <summary>The saved characters as last parsed, by file, with the size and time they were parsed at; null for a file that is no character.</summary>
+    private static readonly System.Collections.Generic.Dictionary<string, (long Length, DateTime At, Character? Ch)> _walkFiles = new();
+
+    /// <summary>
+    /// <see cref="Character.LoadAllFrom"/> for the walk, as it lists the same characters in the same
+    /// order (Roster.Order). The walk runs on every step, and parsing every .json in the saves folder
+    /// each time - dungeon.json runs to megabytes, and is no character at all - cost tens of
+    /// milliseconds a step with a long-played saves folder. A file is parsed again only when its size
+    /// or time has changed; one found to be no character stays none; and the party's own are their
+    /// live members, which LookAround.Roster puts in their files' places in any case.
+    /// </summary>
+    private System.Collections.Generic.List<Character> SavedForWalk()
+    {
+        var found = new System.Collections.Generic.List<Character>();
+        if (!System.IO.Directory.Exists(SavesDir)) return found;
+        foreach (string f in System.IO.Directory.GetFiles(SavesDir, "*.json").OrderBy(f => f))
+        {
+            string file = System.IO.Path.GetFileName(f);
+            if (file.StartsWith("party-")) continue;
+            var live = _party.Members.FirstOrDefault(m =>
+                string.Equals(Character.SafeFileName(m.Name.Trim()) + ".json", file, StringComparison.OrdinalIgnoreCase));
+            // each character's last good copy kept fresh, as Roster.Saved keeps it (SaveRecovery, every five minutes)
+            if (live != null) { SaveRecovery.Keep(f); found.Add(live); continue; }
+            var info = new System.IO.FileInfo(f);
+            // a file found to be no character (dungeon.json, automap.json, a mod's) stays none: it is
+            // not parsed again each time the game writes it
+            if (!_walkFiles.TryGetValue(f, out var known)
+                || (known.Ch != null && (known.Length != info.Length || known.At != info.LastWriteTimeUtc)))
+            {
+                Character? ch = null;
+                try { ch = Character.Load(f); if (string.IsNullOrWhiteSpace(ch.Name)) ch = null; } catch { }
+                _walkFiles[f] = known = (info.Length, info.LastWriteTimeUtc, ch);
+            }
+            if (known.Ch != null) { SaveRecovery.Keep(f); found.Add(known.Ch); }
+        }
+        return Roster.Order(SavesDir, found, c => c.Name);
+    }
+
+
     private void OnShowAreaLook(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
         SetInfoTab(CharTab.Look);
 
     private (System.Collections.Generic.List<LookAround.Entry> Here, int Living, int Dead) WalkHere()
     {
         System.Collections.Generic.List<Character> saved;
-        try { saved = Character.LoadAllFrom(SavesDir); }
+        try { saved = SavedForWalk(); }
         catch { saved = new(); }   // another character's save being written is not this window's problem
         // the walk goes down MorgueList, which lists the records in their order (MAZEMOD.BAS:203-224):
         // LoadAllFrom gives the saves in it (Roster.Saved)

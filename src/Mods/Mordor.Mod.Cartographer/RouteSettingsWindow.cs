@@ -3,6 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
+#if BROWSER
+// the browser build compiles this mod into the game (Mordor.App.Browser.csproj): a page has no windows,
+// and the game's MordorWindow there is a panel on the page with a Window's members
+using Window = Mordor.App.MordorWindow;
+#endif
 
 namespace Mordor.Mod.Cartographer;
 
@@ -183,7 +188,11 @@ internal static class RouteSettingsWindow
         _open = w;
 
         // over the window that asked (the Automap's, or the game's frame it sits in)
+#if BROWSER
+        var owner = Mordor.App.BrowserDesktop.Current?.Active;   // the page's panel in front
+#else
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Windows.FirstOrDefault(x => x.IsActive);
+#endif
         if (owner != null) { w.WindowStartupLocation = WindowStartupLocation.CenterOwner; w.Show(owner); }
         else { w.WindowStartupLocation = WindowStartupLocation.CenterScreen; w.Show(); }
     }

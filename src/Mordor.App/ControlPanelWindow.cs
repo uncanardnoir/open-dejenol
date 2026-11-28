@@ -26,7 +26,7 @@ namespace Mordor.App;
 /// The list is captioned with each window's own title, which is why the screenshot shows the
 /// character window as <c>"Crashland"</c> - that is the name of the character whose game it was.
 /// </summary>
-public sealed class ControlPanelWindow : Window
+public sealed class ControlPanelWindow : MordorWindow
 {
     /// <summary>Raised when the Game Options window was accepted, so the frame can catch up.</summary>
     public event Action? OptionsChanged;
@@ -318,7 +318,7 @@ public sealed class ControlPanelWindow : Window
         var yes = new Button { Content = "Yes", Width = 90 };
         var no = new Button { Content = "No", Width = 90, IsDefault = true };
         var cancel = new Button { Content = "Cancel", Width = 90, IsCancel = true };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = "Adjust Windows to Display",
             Width = 420,

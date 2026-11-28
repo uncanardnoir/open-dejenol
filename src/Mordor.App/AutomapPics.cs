@@ -79,6 +79,14 @@ public static class AutomapPics
             Marshal.Copy(buf, px, 0, px.Length);
         }
         finally { Marshal.FreeHGlobal(buf); }
+        // the sheet comes back in the platform's own order: blue first on the PC, red first in a
+        // browser, where the map's Bgra8888 bitmap would otherwise show red stairs blue
+        if (bmp.Format is { } f && f == Avalonia.Platform.PixelFormats.Rgba8888)
+            for (int i = 0; i < px.Length; i++)
+            {
+                int v = px[i];
+                px[i] = (v & unchecked((int)0xFF00FF00)) | ((v & 0xFF) << 16) | ((v >> 16) & 0xFF);
+            }
         _px = px;
     }
 

@@ -22,7 +22,7 @@ namespace Mordor.App;
 /// boxes are greyed. A mod's own settings can be changed on either page, and take effect at once
 /// for a mod that reads them as it goes, as the Quality of Life mod does.
 /// </summary>
-public sealed class ModsWindow : Window
+public sealed class ModsWindow : MordorWindow
 {
     private static readonly IBrush Heading = Palette.Navy;
     private static readonly IBrush Faint = Palette.Muted;
@@ -169,7 +169,7 @@ public sealed class ModsWindow : Window
     /// window is up (a mod's own check box, StoreOptions, the other page) moves the box. Setting it
     /// to what it shows raises nothing.
     /// </summary>
-    internal static CheckBox ToggleBox(Window owner, ModHost host, string modId, ModToggleSpec t)
+    internal static CheckBox ToggleBox(MordorWindow owner, ModHost host, string modId, ModToggleSpec t)
     {
         var box = new CheckBox
         {
@@ -198,7 +198,7 @@ public sealed class ModsWindow : Window
     /// caption's). Picking one writes it to settings.ini at once; the same setting changed
     /// elsewhere while the window is up moves the pick.
     /// </summary>
-    internal static Control ChoiceEditor(Window owner, ModHost host, string modId, ModChoiceSpec choice, Thickness margin)
+    internal static Control ChoiceEditor(MordorWindow owner, ModHost host, string modId, ModChoiceSpec choice, Thickness margin)
     {
         var panel = new StackPanel { Spacing = 2, Margin = margin };
         var caption = new TextBlock { Text = choice.Label == "" ? choice.Key : choice.Label, Foreground = Palette.Text, FontSize = 12 };

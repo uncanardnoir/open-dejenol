@@ -92,7 +92,7 @@ internal static class Updates
     /// its progress in a box, then the program closes, the update is applied and the new version
     /// starts. A download that fails says so and the game goes on as it is.
     /// </summary>
-    public static async Task Offer(Window owner)
+    public static async Task Offer(MordorWindow owner)
     {
         if (!Pending || _manager is not UpdateManager manager || _found is not UpdateInfo info) return;
         _offered = true;
@@ -104,7 +104,7 @@ internal static class Updates
         if (!update || !OriginalBox.CanOwn(owner)) return;
 
         var line = new TextBlock { Text = $"Downloading version {version}...", Foreground = Palette.Text, TextWrapping = TextWrapping.Wrap };
-        var box = new Window
+        var box = new MordorWindow
         {
             Title = "OpenDejenol", Width = 420, SizeToContent = SizeToContent.Height, CanResize = false,
             Background = Palette.Window, WindowStartupLocation = WindowStartupLocation.CenterOwner,

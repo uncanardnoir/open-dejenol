@@ -13,7 +13,7 @@ namespace Mordor.App;
 /// </summary>
 public static class GiveFlow
 {
-    public static async System.Threading.Tasks.Task<bool> Run(Window owner, IReadOnlyList<Character> party, Character me,
+    public static async System.Threading.Tasks.Task<bool> Run(MordorWindow owner, IReadOnlyList<Character> party, Character me,
         Func<short, Item?> lookup, Func<Character, Action<int, IdLevel>>? filedFor, Action<string> say,
         Func<string, string, System.Threading.Tasks.Task> tell)
     {

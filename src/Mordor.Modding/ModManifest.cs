@@ -154,9 +154,12 @@ public sealed class ModManifest
         AllowTrailingCommas = true,
     };
 
-    public static ModManifest Read(string path) =>
-        JsonSerializer.Deserialize<ModManifest>(File.ReadAllText(path), Options)
-        ?? throw new InvalidDataException(path + " is empty");
+    public static ModManifest Read(string path) => Parse(File.ReadAllText(path), path);
+
+    /// <summary>A mod.json's text read as <see cref="Read"/> reads the file; <paramref name="source"/> names it in the error.</summary>
+    public static ModManifest Parse(string json, string source) =>
+        JsonSerializer.Deserialize<ModManifest>(json, Options)
+        ?? throw new InvalidDataException(source + " is empty");
 
     /// <summary>What is wrong with it, or null when it can be loaded.</summary>
     [JsonIgnore]
@@ -179,7 +182,7 @@ public static class ModApi
     public const string GameVersion = "1.1";
 
     /// <summary>Raised whenever a hook is added or its meaning changes.</summary>
-    public const int ApiVersion = 15;
+    public const int ApiVersion = 16;
 
     /// <summary>The file that marks a mod's folder.</summary>
     public const string ManifestFile = "mod.json";

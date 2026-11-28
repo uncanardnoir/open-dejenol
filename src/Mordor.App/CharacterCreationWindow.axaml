@@ -1,6 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:MordorWindow xmlns:app="using:Mordor.App" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:app="clr-namespace:Mordor.App"
         x:Class="Mordor.App.CharacterCreationWindow"
         Title="Create Character" SizeToContent="WidthAndHeight" CanResize="False"
         app:UiFonts.Font="frmCreateChar"
@@ -72,4 +71,4 @@
             </DockPanel>
         </Grid>
     </DockPanel>
-</Window>
+</app:MordorWindow>

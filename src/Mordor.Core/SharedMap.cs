@@ -31,6 +31,18 @@ public sealed class SharedMap
 
     private static string SeenKey(int level, int x, int y, int width) => $"{level}:{y * width + x}";
 
+    private static long _stamps;
+
+    /// <summary>
+    /// A number that changes whenever what the map records (the walked squares, the flags) changes, and
+    /// differs between maps: a mod's Automap view hands it on (AutomapView.MapVersion), so the
+    /// Cartographer knows the map is as it last read it without reading it all again. Not saved.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long Version { get; private set; } = Interlocked.Increment(ref _stamps);
+
+    private void Changed() => Version = Interlocked.Increment(ref _stamps);
+
     /// <summary>Everything the map has been told about this square.</summary>
     public long SeenFlags(int level, int x, int y, int width) =>
         Seen.TryGetValue(SeenKey(level, x, y, width), out long f) ? f : 0L;
@@ -40,8 +52,13 @@ public sealed class SharedMap
         (SeenFlags(level, x, y, width) & (1L << bit)) != 0;
 
     /// <summary>Write a flag into the map for this square.</summary>
-    public void Record(int level, int x, int y, int width, int bit) =>
-        Seen[SeenKey(level, x, y, width)] = SeenFlags(level, x, y, width) | (1L << bit);
+    public void Record(int level, int x, int y, int width, int bit)
+    {
+        long was = SeenFlags(level, x, y, width), now = was | (1L << bit);
+        if (now == was && Seen.ContainsKey(SeenKey(level, x, y, width))) return;
+        Seen[SeenKey(level, x, y, width)] = now;
+        Changed();
+    }
 
     /// <summary>
     /// Take a flag back out again. The only thing that does this is finding a secret door, which
@@ -50,7 +67,11 @@ public sealed class SharedMap
     public void Unrecord(int level, int x, int y, int width, int bit)
     {
         string k = SeenKey(level, x, y, width);
-        if (Seen.TryGetValue(k, out long f)) Seen[k] = f & ~(1L << bit);
+        if (Seen.TryGetValue(k, out long f) && (f & (1L << bit)) != 0)
+        {
+            Seen[k] = f & ~(1L << bit);
+            Changed();
+        }
     }
 
 
@@ -93,7 +114,7 @@ public sealed class SharedMap
         try
         {
             Directory.CreateDirectory(savesDir);
-            SafeFile.WriteAllText(PathFor(savesDir), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteAllText(PathFor(savesDir), JsonSerializer.Serialize(this, SaveJson.Options));
         }
         catch { }
     }
@@ -110,8 +131,12 @@ public sealed class SharedMap
     public void Merge(int level, IEnumerable<(int x, int y)> cells, int width)
     {
         var have = Explored.TryGetValue(level, out var list) ? new HashSet<int>(list) : new HashSet<int>();
+        int before = have.Count;
         foreach (var (x, y) in cells) have.Add(y * width + x);
+        // nothing new (as at most steps on ground already walked): the level's list left as it is
+        if (list != null && have.Count == before && list.Count == before) return;
         Explored[level] = have.OrderBy(v => v).ToList();
+        Changed();
     }
 
     /// <summary>Deepest level anyone has visited; the original will not show you levels nobody has reached.</summary>

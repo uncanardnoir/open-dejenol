@@ -682,7 +682,7 @@ public static partial class ModProbe
         Check("a switch and a redraw: told each time", told, 3);
         // AskCastOnWho: the game's own box, for a mod's window (API version 4)
         var someSpell = spells.First(s => s.Name.Trim() != "");
-        Check("API version 15 (7: IModLifecycle, mods switched on and off on the main menu; 8: ExperienceGained; 9: MessageLineColour; 10: choice settings; 11: settings windows; 12: PartyGoldTo gone, TownIncomeBank, the arrival Party Pool, ShortfallAnswer.From, option tooltips; 13: the Automap hooks; 14: AutomapView.You and Record, AutomapInfo; 15: MessageLineInk and the colour roles, ThemeKeys)", ModApi.ApiVersion, 15);
+        Check("API version 16 (7: IModLifecycle, mods switched on and off on the main menu; 8: ExperienceGained; 9: MessageLineColour; 10: choice settings; 11: settings windows; 12: PartyGoldTo gone, TownIncomeBank, the arrival Party Pool, ShortfallAnswer.From, option tooltips; 13: the Automap hooks; 14: AutomapView.You and Record, AutomapInfo; 15: AutomapView.MapVersion; 16: MessageLineInk and the colour roles, ThemeKeys)", ModApi.ApiVersion, 16);
         Check("no box (headless): Cancel", game.AskCastOnWho(someSpell).GetAwaiter().GetResult() == null, true);
         string asked = "";
         int answer = 1, startedOn = -1;
@@ -759,7 +759,7 @@ public static partial class ModProbe
         Check("... and no other wait on a frame's owned windows", new[] { "CityWindow.axaml.cs", "CityWindow.Mdi.cs", "CityWindow.Store.cs", "DungeonWindow.Mdi.cs", "DungeonWindow.Mods.cs" }
               .Any(f => PortSource("src/Mordor.App", f).Contains("OwnedWindows")), false);
         Check("a mod's box for a control in no window is Cancel, not the main window",
-              PortSource("src/Mordor.App", "PickList.cs").Contains(": over is Visual v && TopLevel.GetTopLevel(v) is Window w ? ModWindows.FrameOf(w) : null;"), true);
+              PortSource("src/Mordor.App", "PickList.cs").Contains(": over is Visual v && MordorWindow.Of(v) is MordorWindow w ? ModWindows.FrameOf(w) : null;"), true);
         on.Settings.WriteFlag("Kaizen", "HealBeforeTown", true);
         foreach (var m in hurtParty.Members) m.CurHits = 37;
         healer.CurSpellPoints = 5000;

@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!--
+    The game in a browser page (docs/MOBILE_AND_CLOUD.md). It compiles the game's own sources -
+    Mordor.App's, the very files the PC builds - with BROWSER defined, where MordorWindow is a page
+    control instead of a Window (MordorWindow.Browser.cs) and the page shows the game's windows as
+    panels (BrowserDesktop). Not in Mordor.sln: it needs the wasm-tools workload.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <!-- the bundled mods' sources are compiled in (below), and they are written with implicit usings -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- the game's assembly name, so its avares:// resources (the fonts) resolve as on the PC -->
+    <AssemblyName>OpenDejenol</AssemblyName>
+    <RootNamespace>Mordor.App</RootNamespace>
+    <DefineConstants>$(DefineConstants);BROWSER</DefineConstants>
+    <!-- the game saves and loads with System.Text.Json by reflection (characters, the world, the
+         art manifest): a browser build turns that off and trims unused members unless told -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <!-- A Release page is compiled ahead of time to WebAssembly instead of interpreted: three to five
+       times faster (the demo unpacks in 0.4 s rather than 2 s), for a download of 9.5 MB rather than
+       2.4 MB (brotli) and a publish of some eight minutes. Debug stays interpreted, to build quickly. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RunAOTCompilation>true</RunAOTCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Browser" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.2.3" />
+    <PackageReference Include="MeltySynth" Version="2.4.1" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Mordor.Core\Mordor.Core.csproj" />
+    <ProjectReference Include="..\Mordor.Modding\Mordor.Modding.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the game's own sources and forms, as the PC compiles them; the PC's Program and the off-screen
+         experiment's files are not the browser's, nor is the PC's sound output (SDL3): the page has
+         its own AudioOut, through Web Audio (AudioOut.Browser.cs, wwwroot/audio.js) -->
+    <Compile Include="..\Mordor.App\**\*.cs" Exclude="..\Mordor.App\bin\**;..\Mordor.App\obj\**;..\Mordor.App\Program.cs;..\Mordor.App\AudioOut.cs" Link="Game\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaXaml Include="..\Mordor.App\**\*.axaml" Exclude="..\Mordor.App\bin\**;..\Mordor.App\obj\**" Link="Game\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\Mordor.App\Assets\Fonts\Liberation\*.ttf" Link="Assets\Fonts\Liberation\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\Mordor.App\Assets\Icon\opendejenol.ico" Link="Assets\Icon\opendejenol.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the music's SoundFont and its licence, as the PC ships them (Mordor.App.csproj), beside the
+         page: fetched when the game starts and put where MidiPlayer looks for it (BrowserAudio) -->
+    <None Include="..\Mordor.App\soundfont\TimGM6mb.sf2;..\Mordor.App\soundfont\GPL-2.0.txt;..\Mordor.App\soundfont\README.txt" Link="wwwroot\soundfont\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+
+    <!-- the mods that come with the port (src/Mods). A page cannot load their DLLs from a mods folder,
+         so their sources are compiled in here, with BROWSER defined (Cartographer's route settings
+         window is then a MordorWindow, a panel on the page), and each mod.json is carried as a
+         resource; BrowserMods hands them to the mod host. They are built against the same Avalonia,
+         Mordor.Core and Mordor.Modding as on the PC. -->
+    <Compile Include="..\Mods\Mordor.Mod.*\**\*.cs" Exclude="..\Mods\*\bin\**;..\Mods\*\obj\**" Link="Mods\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Mods\Mordor.Mod.Cartographer\mod.json" LogicalName="mods/Cartographer/mod.json" />
+    <EmbeddedResource Include="..\Mods\Mordor.Mod.DpsMeter\mod.json" LogicalName="mods/DpsMeter/mod.json" />
+    <EmbeddedResource Include="..\Mods\Mordor.Mod.Kaizen\mod.json" LogicalName="mods/Kaizen/mod.json" />
+    <EmbeddedResource Include="..\Mods\Mordor.Mod.QoL\mod.json" LogicalName="mods/QoL/mod.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the game's own code kept whole: its saved types are found by reflection -->
+    <TrimmerRootAssembly Include="Mordor.Core" />
+    <TrimmerRootAssembly Include="OpenDejenol" />
+  </ItemGroup>
+</Project>

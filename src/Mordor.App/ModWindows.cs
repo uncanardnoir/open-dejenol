@@ -43,14 +43,14 @@ internal static class ModWindows
     {
         public required MdiChild Child { get; init; }
         public required MdiHost Host { get; set; }
-        public required Window Frame { get; set; }
+        public required MordorWindow Frame { get; set; }
     }
 
     private static readonly Dictionary<(string Mod, string Title), OpenWindow> Open = new();
 
     /// <summary>Windows seen to close, so none is ever shown in again.</summary>
-    private static readonly ConditionalWeakTable<Window, object> Closed = new();
-    private static readonly ConditionalWeakTable<Window, object> Watched = new();
+    private static readonly ConditionalWeakTable<MordorWindow, object> Closed = new();
+    private static readonly ConditionalWeakTable<MordorWindow, object> Watched = new();
 
     /// <summary>The child windows that are mods', for the checks.</summary>
     private static readonly ConditionalWeakTable<MdiChild, object> Mine = new();
@@ -62,7 +62,7 @@ internal static class ModWindows
     /// A frame's window followed: as it closes, its mod windows' places are written, and they are
     /// forgotten as open - closed with the game, still wanted open for the next one.
     /// </summary>
-    private static void Watch(Window w)
+    private static void Watch(MordorWindow w)
     {
         if (Watched.TryGetValue(w, out _)) return;
         Watched.Add(w, new object());
@@ -81,7 +81,7 @@ internal static class ModWindows
         };
     }
 
-    private static bool IsClosed(Window w) => Closed.TryGetValue(w, out _);
+    private static bool IsClosed(MordorWindow w) => Closed.TryGetValue(w, out _);
 
     private static (LoadedMod Mod, ModWindow Window)? Find(string mod, string title)
     {
@@ -95,9 +95,9 @@ internal static class ModWindows
     /// title (the main menu's Mods button) or of the Control Panel, itself a dialog of the city, so
     /// it is the city that holds what it opens, not the dialog that closes first.
     /// </summary>
-    public static Window FrameOf(Window w)
+    public static MordorWindow FrameOf(MordorWindow w)
     {
-        while (w.Owner is Window o) w = o;
+        while (w.Owner is MordorWindow o) w = o;
         return w;
     }
 
@@ -106,7 +106,7 @@ internal static class ModWindows
     /// while the party is below (its contents are put into the city's window in place of the
     /// town's, DungeonWindow.RunInside). None on the main menu, or in a window that has closed.
     /// </summary>
-    public static MdiHost? HostIn(Window frame) =>
+    public static MdiHost? HostIn(MordorWindow frame) =>
         IsClosed(frame) ? null : frame.GetVisualDescendants().OfType<MdiHost>().FirstOrDefault();
 
     private static string Key(ModWindow w, string what) =>
@@ -135,7 +135,7 @@ internal static class ModWindows
     /// </summary>
     public static void Show(LoadedMod lm, ModWindow w, MdiHost host)
     {
-        if (TopLevel.GetTopLevel(host) is not Window frame || IsClosed(frame)) return;
+        if (MordorWindow.Of(host) is not MordorWindow frame || IsClosed(frame)) return;
         Watch(frame);
         if (Open.TryGetValue((lm.Id, w.Title), out var already))
         {
@@ -183,7 +183,7 @@ internal static class ModWindows
     }
 
     /// <summary>Into another frame area, where it stood in the old one (held to the new one's size).</summary>
-    private static void Move(OpenWindow entry, MdiHost host, Window frame)
+    private static void Move(OpenWindow entry, MdiHost host, MordorWindow frame)
     {
         var child = entry.Child;
         var place = child.Placement();
@@ -257,7 +257,7 @@ internal static class ModWindows
     /// </summary>
     public static void Sync(MdiHost host)
     {
-        if (TopLevel.GetTopLevel(host) is not Window frame || IsClosed(frame)) return;
+        if (MordorWindow.Of(host) is not MordorWindow frame || IsClosed(frame)) return;
         Watch(frame);
         foreach (var (lm, w) in ModHost.Active.Windows)
         {
@@ -378,7 +378,7 @@ internal static class ModWindows
         // are the town's, or the dungeon's put into the same window (DungeonWindow.RunInside)
         MdiHost? Area()
         {
-            if (TopLevel.GetTopLevel(icons) is not Window f || IsClosed(f)) return null;
+            if (MordorWindow.Of(icons) is not MordorWindow f || IsClosed(f)) return null;
             var root = icons.FindAncestorOfType<Toolbar>()?.Parent as Visual;
             return root?.GetVisualDescendants().OfType<MdiHost>().FirstOrDefault() ?? HostIn(f);
         }
@@ -405,7 +405,7 @@ internal static class ModWindows
             Changed -= opened; Changed += opened;
             // a frame closed without its toolbar leaving the visual tree first must not keep
             // these: a later settings change would open a mod window in a closed frame
-            if (TopLevel.GetTopLevel(icons) is Window f)
+            if (MordorWindow.Of(icons) is MordorWindow f)
             {
                 Watch(f);
                 f.Closed += (_, _) => Unsubscribe();

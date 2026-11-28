@@ -2109,7 +2109,7 @@ Console.WriteLine("\nthe first-run window:");
     string scratchRoot = Path.Combine(Path.GetTempPath(), "mordor-firstrun-" + Guid.NewGuid().ToString("N")[..8]);
     var envKeep = new[] { GameFolder.EnvIni, GameFolder.EnvDir, "MORDOR_CRASHLOG" }
         .ToDictionary(k => k, k => Environment.GetEnvironmentVariable(k));
-    Window? gateWin = null, menu = null;
+    MordorWindow? gateWin = null, menu = null;
     bool limitedWas = LimitedVersion.On;
     try
     {
@@ -2129,8 +2129,8 @@ Console.WriteLine("\nthe first-run window:");
         LimitedVersion.On = false;
 
         Environment.SetEnvironmentVariable(GameFolder.EnvDir, notMordor);
-        int started = 0; string? startedWith = null; Window? mainNow = null;
-        Window Start(string d) { started++; startedWith = d; return menu = new Window { Width = 200, Height = 100, Title = "the menu" }; }
+        int started = 0; string? startedWith = null; MordorWindow? mainNow = null;
+        MordorWindow Start(string d) { started++; startedWith = d; return menu = new MordorWindow { Width = 200, Height = 100, Title = "the menu" }; }
         var first = GameFolderWindow.FirstWindow(GameFolder.Resolve(), Start, w => mainNow = w);
         gateWin = first;
         Check("no Mordor files: the first-run window comes up instead of the menu", (first is GameFolderWindow, started), (true, 0));
@@ -2200,7 +2200,7 @@ Console.WriteLine("\nthe first-run window, given an installer:");
     string scratchRoot = Path.Combine(Path.GetTempPath(), "mordor-firstrun-unpack-" + Guid.NewGuid().ToString("N")[..8]);
     var envKeep = new[] { GameFolder.EnvIni, GameFolder.EnvDir, InstallerUnpack.EnvRoot, "MORDOR_CRASHLOG" }
         .ToDictionary(k => k, k => Environment.GetEnvironmentVariable(k));
-    Window? gateWin = null, menu = null;
+    MordorWindow? gateWin = null, menu = null;
     bool limitedWas = LimitedVersion.On;
     try
     {
@@ -2218,7 +2218,7 @@ Console.WriteLine("\nthe first-run window, given an installer:");
         File.WriteAllText(bogus, "not an installer");
 
         int started = 0; string? startedWith = null;
-        Window Start(string d) { started++; startedWith = d; return menu = new Window { Width = 200, Height = 100, Title = "the menu" }; }
+        MordorWindow Start(string d) { started++; startedWith = d; return menu = new MordorWindow { Width = 200, Height = 100, Title = "the menu" }; }
         var gate = (GameFolderWindow)GameFolderWindow.FirstWindow(GameFolder.Resolve(), Start, null, InstallerUnpack.InDownloads(downloads));
         gateWin = gate;
         gate.Show(); Pump();
@@ -2294,7 +2294,7 @@ Console.WriteLine("\nthe first-run window, preparing the game:");
     string scratchRoot = Path.Combine(Path.GetTempPath(), "mordor-firstrun-prepare-" + Guid.NewGuid().ToString("N")[..8]);
     var envKeep = new[] { GameFolder.EnvIni, GameFolder.EnvDir, "MORDOR_CRASHLOG" }
         .ToDictionary(k => k, k => Environment.GetEnvironmentVariable(k));
-    Window? gateWin = null, menu = null, wait = null;
+    MordorWindow? gateWin = null, menu = null, wait = null;
     bool limitedWas = LimitedVersion.On;
     try
     {
@@ -2304,8 +2304,8 @@ Console.WriteLine("\nthe first-run window, preparing the game:");
         Environment.SetEnvironmentVariable("MORDOR_CRASHLOG", Path.Combine(scratchRoot, "crash.log"));
         Environment.SetEnvironmentVariable(GameFolder.EnvDir, Directory.CreateDirectory(Path.Combine(scratchRoot, "not-mordor")).FullName);
 
-        int started = 0, located = 0; Window? mainNow = null;
-        Window Start(string d) { started++; return menu = new Window { Width = 200, Height = 100, Title = "the menu" }; }
+        int started = 0, located = 0; MordorWindow? mainNow = null;
+        MordorWindow Start(string d) { started++; return menu = new MordorWindow { Width = 200, Height = 100, Title = "the menu" }; }
         var pending = new TaskCompletionSource<string?>();
         string? preparing = null;
         Task<string?> Prep(string d) { preparing = d; return pending.Task; }
@@ -2339,8 +2339,8 @@ Console.WriteLine("\nthe first-run window, preparing the game:");
 
         // the start that must extract first
         var extracting = new TaskCompletionSource<string?>();
-        string? outcome = "(none yet)"; Window? next = null;
-        wait = GameFolderWindow.WhilePreparing(picked, _ => extracting.Task, e => { outcome = e; return next = new Window { Width = 200, Height = 100, Title = "the menu" }; }, w => mainNow = w);
+        string? outcome = "(none yet)"; MordorWindow? next = null;
+        wait = GameFolderWindow.WhilePreparing(picked, _ => extracting.Task, e => { outcome = e; return next = new MordorWindow { Width = 200, Height = 100, Title = "the menu" }; }, w => mainNow = w);
         wait.Show(); Pump();
         string said = string.Join("\n", wait.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Check("a start that must extract: a small window says \"Preparing the game files ...\", nothing else yet",
@@ -2353,7 +2353,7 @@ Console.WriteLine("\nthe first-run window, preparing the game:");
         // closed before it is done: nothing more is shown
         var slow = new TaskCompletionSource<string?>();
         next = null;
-        wait = GameFolderWindow.WhilePreparing(picked, _ => slow.Task, e => next = new Window { Width = 200, Height = 100 }, null);
+        wait = GameFolderWindow.WhilePreparing(picked, _ => slow.Task, e => next = new MordorWindow { Width = 200, Height = 100 }, null);
         wait.Show(); Pump();
         wait.Close(); Pump();
         slow.SetResult(null); Pump();
@@ -2699,7 +2699,7 @@ Console.WriteLine("\nLight and Dark (ThemeSelection, ClassicLook):");
         // the choice is saved as it is made: into a settings.ini of this check's own
         Environment.SetEnvironmentVariable(GameFolder.EnvIni, Path.Combine(Directory.CreateDirectory(scratchRoot).FullName, "settings.ini"));
         var button = new Button { Content = new TextBlock { Text = "Confinement" } };
-        themeWin = new Window { Width = 200, Height = 100, Content = new StackPanel { Children = { button } } };
+        themeWin = new MordorWindow { Width = 200, Height = 100, Content = new StackPanel { Children = { button } } };
         theme.GetMethod("ApplyWindowSurface", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(null, new object[] { themeWin });
         themeWin.Show(); Pump();
         string? thrown = null;

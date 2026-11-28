@@ -476,12 +476,13 @@ public partial class CityWindow
             // window's frame, and wider only by a mod's columns
             if (_serviceForm is Avalonia.Size client)
             {
-                w = client.Width + FormChromeW + _serviceExtraWidth;
-                h = client.Height + FormChromeH;
+                var (growW, growH) = which == GameWindow.GeneralStore ? _storeGrow : (0, 0);
+                w = client.Width + _serviceExtraWidth + growW + FormChromeW;
+                h = client.Height + growH + FormChromeH;
             }
             placed = !(r.Left == 0 && r.Top == 0);
             x = r.Left; y = r.Top;
-            _serviceChild.Chrome(sizable: false, minButton: false, maxButton: false,
+            _serviceChild.Chrome(sizable: which == GameWindow.GeneralStore && _serviceForm != null, minButton: false, maxButton: false,
                                  closeBox: which == GameWindow.Seer);
         }
         else if (_serviceForm is Avalonia.Size own)
@@ -577,14 +578,51 @@ public partial class CityWindow
         ServiceScroll.HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
         ServiceScroll.VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
         _serviceChild.BodyMargin = new Avalonia.Thickness(0);
+        // DEVIATION (a GUI convenience): the General Store can be dragged to a size, never smaller than
+        // its form; the room it gains goes to the Buy Items list - more rows, wider - and what is under
+        // the list moves down with it (FormPage.Grow). The size is kept for the rest of the run, not on
+        // the characters
+        _growForm = page.Grow != null && _serviceWhich == GameWindow.GeneralStore ? page : null;
+        _serviceChild.AspectHeight = null;
+        _serviceChild.MinWidth = _growForm != null ? page.Client.Width + _serviceExtraWidth + FormChromeW : 0;
+        if (_baseMinHeight < 0) _baseMinHeight = _serviceChild.MinHeight;
+        _serviceChild.MinHeight = _growForm != null ? page.Client.Height + FormChromeH : _baseMinHeight;
+        if (!_growWatched)
+        {
+            _growWatched = true;
+            _serviceChild.SizeChanged += (_, _) => GrowServiceForm();
+        }
         SetServicePage(page.Page);
         if (!was && ServicePanel.IsVisible) PlaceService();
+        GrowServiceForm();
+    }
+
+    /// <summary>The service form that grows with its window (the General Store), or null.</summary>
+    private FormPage? _growForm;
+    private bool _growWatched;
+    private double _baseMinHeight = -1;
+
+    /// <summary>The General Store's room past its form, kept for the rest of the run.</summary>
+    private static (double W, double H) _storeGrow;
+
+    /// <summary>The room the window has past its form handed to the form (FormPage.Grow).</summary>
+    private void GrowServiceForm()
+    {
+        if (_growForm is not { Grow: { } grow } form || !ServicePanel.IsVisible) return;
+        var b = _serviceChild.Bounds;
+        if (b.Width <= 0 || b.Height <= 0) return;
+        grow(Math.Max(0, b.Width - FormChromeW - form.Client.Width - _serviceExtraWidth),
+             Math.Max(0, b.Height - FormChromeH - form.Client.Height));
     }
 
     /// <summary>The service window back to the port's own page: heading strip, margin and scrolling.</summary>
     private void ShowPortPage()
     {
         _serviceForm = null;
+        _growForm = null;
+        _serviceChild.AspectHeight = null;
+        _serviceChild.MinWidth = 0;
+        if (_baseMinHeight >= 0) _serviceChild.MinHeight = _baseMinHeight;
         ServiceHeader.IsVisible = true;
         ServiceBody.Padding = new Avalonia.Thickness(12);
         ServicePanel.BorderThickness = new Avalonia.Thickness(2);
@@ -613,8 +651,13 @@ public partial class CityWindow
         var p = _serviceChild.Placement();
         // the dead screen writes no entry, but keeps its place while it stays up (PlaceService)
         if (which == GameWindow.Dungeon) { _deadScreenAt = p.Position; return; }
+        // the General Store's room past its form, as the window was left (ShowForm)
+        if (which == GameWindow.GeneralStore && _serviceForm is Avalonia.Size form)
+            _storeGrow = (Math.Max(0, p.Width - FormChromeW - form.Width - _serviceExtraWidth),
+                          Math.Max(0, p.Height - FormChromeH - form.Height));
         // the width a mod's Store columns added is not the window's own: it is kept as it would be with none
         double width = _serviceExtraWidth > 0 ? Math.Max(1, p.Width - _serviceExtraWidth) : p.Width;
+        if (PhoneScreenUp()) return;
         foreach (var c in _party.Members)
         {
             var r = c.WindowFor(which);
@@ -668,6 +711,7 @@ public partial class CityWindow
     private void ApplyWindowLayout() => _frame.Apply(Leader, Screens);
     private void SaveWindowLayout()
     {
+        if (PhoneScreenUp()) return;
         _frame.Save(_party.Members);
         foreach (var s in OpenServices.ToList()) InServiceWindow(s, SaveServicePlacement);
     }
@@ -991,6 +1035,34 @@ public partial class CityWindow
     }
 
     private void OnClearMessages(object? s, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        // the browser's phone screen opens the messages over the whole screen on a double tap instead,
+        // with a Clear button of its own there (CityWindow.Phone); with none, nothing is taken
+        bool taken = false;
+        PhoneMessagesDoubleTap(ref taken);
+        if (!taken) ClearMessages();
+    }
+
+    /// <summary>A double click on the messages taken by the browser's phone screen (CityWindow.Phone).</summary>
+    partial void PhoneMessagesDoubleTap(ref bool taken);
+
+    /// <summary>
+    /// Whether the browser's phone screen is up in place of the frame (CityWindow.Phone; with none, never).
+    /// While it is, the frame's windows are not where the player put them: opened on the phone's small
+    /// screen, they were pulled back onto it (WindowLayout.KeptOnScreen). So their placement is not written
+    /// to the characters, and the layout they bring back to a PC is the one they left it with.
+    /// </summary>
+    private bool PhoneScreenUp()
+    {
+        bool up = false;
+        PhoneScreen(ref up);
+        return up;
+    }
+
+    partial void PhoneScreen(ref bool up);
+
+    /// <summary>lstMessages_DblClick's emptying of the window.</summary>
+    private void ClearMessages()
     {
         _messages.Clear();
         _messageLooks.Clear();

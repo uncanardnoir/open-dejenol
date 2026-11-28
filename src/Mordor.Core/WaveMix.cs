@@ -308,14 +308,26 @@ public sealed class WaveMixChannels : IWaveMixDevice
         lock (_gate)
         {
             _waves.Remove(wave);
-            foreach (var q in _queues) q.RemoveAll(p => p.Wave == wave);
+            foreach (var q in _queues) { Unheard(q.Where(p => p.Wave == wave), "freed"); q.RemoveAll(p => p.Wave == wave); }
         }
+    }
+
+    /// <summary>
+    /// A wave taken off a channel before any of it was mixed: never heard. For a log only (the browser
+    /// page reports these); nothing listens on the PC.
+    /// </summary>
+    public Action<int, string>? DroppedUnheard;
+
+    private void Unheard(IEnumerable<Playing> gone, string how)
+    {
+        if (DroppedUnheard == null) return;
+        foreach (var p in gone.ToList()) if (p.Pos == 0) DroppedUnheard(p.Wave, how);
     }
 
     public void FlushChannel(int channel)
     {
         if (channel < 0 || channel >= Channels) return;
-        lock (_gate) _queues[channel].Clear();
+        lock (_gate) { Unheard(_queues[channel], "flushed"); _queues[channel].Clear(); }
     }
 
     public void Play(int channel, int wave)

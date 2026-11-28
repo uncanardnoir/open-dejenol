@@ -279,12 +279,13 @@ public static partial class SelfCheckProbe
               storePage.Contains("RowHeight = UiFonts.RowHeight(pass, FormPage.Y(ServiceForms.Store.elaItem0.Height), nameFont, countFont),")
               && storePage.Contains("ColumnHeaderHeight = UiFonts.LabelHeight(pass, FormPage.Y(ServiceForms.Store.elaItem0.Top - ServiceForms.Store.ItemHead.Top), countFont),"), true);
         Check("frmCityStore: a mod's columns widen the page, the panel and the list alike (none: the form's own)",
-              storePage.Contains("page.Width = form.Client.Width + extra;") && storePage.Contains("buyList.Width = form.PixelsX(listArea.Width) + extra;")
+              storePage.Contains("double across = modExtra + growW;") && storePage.Contains("page.Width = form.Client.Width + across;") && storePage.Contains("buyList.Width = form.PixelsX(listArea.Width) + across;")
               && storePage.Contains("StoreWidth(_serviceExtraWidth);"), true);
 
         string mdi = PortSource("src/Mordor.App", "CityWindow.Mdi.cs");
         Check("the window is the form's client in its frame, wider only by mod columns",
-              mdi.Contains("w = client.Width + FormChromeW + _serviceExtraWidth;") && mdi.Contains("h = client.Height + FormChromeH;"), true);
+              mdi.Contains("w = client.Width + _serviceExtraWidth + growW + FormChromeW;") && mdi.Contains("h = client.Height + growH + FormChromeH;")
+              && mdi.Contains("var (growW, growH) = which == GameWindow.GeneralStore ? _storeGrow : (0, 0);"), true);
         Check("the port's heading strip, margin and scrolling go for a form's page",
               mdi.Contains("ServiceHeader.IsVisible = false;") && mdi.Contains("ServiceBody.Padding = new Avalonia.Thickness(0);")
               && mdi.Contains("ServicePanel.BorderThickness = new Avalonia.Thickness(0);")

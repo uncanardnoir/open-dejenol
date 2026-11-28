@@ -89,7 +89,7 @@ internal static class UiFonts
     /// A box standing in for MsgBox (OriginalBox, the town's and the dungeon's Tell and Confirm) in
     /// Windows' message font, its buttons too. They had taken their frame's Cascadia Mono.
     /// </summary>
-    public static T MessageBox<T>(T box) where T : Window
+    public static T MessageBox<T>(T box) where T : MordorWindow
     {
         var family = Family(DesignFont.NonProFace);
         box.FontFamily = family;

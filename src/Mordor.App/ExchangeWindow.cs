@@ -26,7 +26,7 @@ namespace Mordor.App;
 /// </summary>
 public sealed class ExchangeWindow
 {
-    private readonly Window _win;
+    private readonly MordorWindow _win;
     private readonly Character[] _chars;
     private readonly Func<short, Item?> _lookup;
     private readonly TextBlock[] _gold = new TextBlock[2];
@@ -114,7 +114,7 @@ public sealed class ExchangeWindow
         ShowGold();
     }
 
-    public System.Threading.Tasks.Task ShowDialog(Window owner) => OriginalBox.ShowOver(_win, owner);
+    public System.Threading.Tasks.Task ShowDialog(MordorWindow owner) => OriginalBox.ShowOver(_win, owner);
 
     /// <summary>An SSPanel's raised 3D look.</summary>
     private static Border Raised(Control child) => new()
@@ -232,7 +232,7 @@ public sealed class ExchangeWindow
         var box = new TextBox { Text = start, Width = 300 };
         var ok = new Button { Content = "OK", IsDefault = true, Width = 80 };
         var cancel = new Button { Content = "Cancel", IsCancel = true, Width = 80 };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,

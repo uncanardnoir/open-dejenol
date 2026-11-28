@@ -12,14 +12,14 @@ namespace Mordor.App;
 public static class PasswordBox
 {
     /// <summary>Returns what was typed, or null if the player backed out.</summary>
-    public static async System.Threading.Tasks.Task<string?> Ask(Window owner, string title, string prompt)
+    public static async System.Threading.Tasks.Task<string?> Ask(MordorWindow owner, string title, string prompt)
     {
         string? answer = null;
         var box = new TextBox { PasswordChar = '*', Width = 240 };
         var ok = new Button { Content = "OK", IsDefault = true };
         var cancel = new Button { Content = "Cancel", IsCancel = true };
         // fn170D shows frmInteract: its font through the Options fonts (UiFonts)
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title,
             Width = 380,

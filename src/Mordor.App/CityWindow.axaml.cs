@@ -10,7 +10,7 @@ using Mordor.Core;
 
 namespace Mordor.App;
 
-public partial class CityWindow : Window
+public partial class CityWindow : MordorWindow
 {
     public CityWindow()
     {
@@ -131,7 +131,6 @@ public partial class CityWindow : Window
         MessageLog.BorderBrush = FormPage.Bevel;
         SetTiledBackground(Art.Bitmap("main_background.png"));
         Host.Background = Brushes.Transparent;
-        KeyboardHome.Follow(this);   // Linux: keys come here, not to a window only hidden (issue #6)
         // the frame's caption, " (Limited Version)" after it in the shareware build (FRMMAIN.BAS:148-152)
         Title = LimitedVersion.FrameCaption;
         // sub16F8 runs from the idle loop; a quarter second is as near as a timer need come
@@ -284,6 +283,12 @@ public partial class CityWindow : Window
     /// </summary>
     /// <summary>The dungeon, while it is in this frame in place of the town (see EnterDungeon).</summary>
     private DungeonWindow? _below;
+
+    /// <summary>The dungeon is in this frame (the browser's touch pad shows only then).</summary>
+    public bool InDungeon => _below != null;
+
+    /// <summary>That dungeon (the browser's phone screen is the dungeon's).</summary>
+    public DungeonWindow? Below => _below;
 
     /// <summary>A key <see cref="PreviewGameKey"/> has already given the game, on its way back up.</summary>
     private Avalonia.Input.KeyEventArgs? _previewed;
@@ -752,6 +757,20 @@ public partial class CityWindow : Window
     /// A click on a row is mdrmulSwitch, which in town ends in sub1536 - a full switch
     /// (MULTIMOD.BAS:632-638); a double click is sub1536 itself (FRMGROUP.BAS:181-183).
     /// </summary>
+    /// <summary>
+    /// <c>lblName_DragDrop</c>'s "CHAR" in town: the member at <paramref name="dragged"/> let go on the one
+    /// at <paramref name="which"/> - the two swap places (the browser's phone screen drags its rows
+    /// through this too).
+    /// </summary>
+    private void DropMemberOn(int dragged, int which)
+    {
+        string? leader = _party.Swap(dragged, which);
+        Save();
+        RefreshParty();
+        RefreshSummary();
+        if (!string.IsNullOrEmpty(leader)) Log(leader);
+    }
+
     private void RefreshParty()
     {
         Mordor.Modding.ModHost.Active.GameChanged();   // a mod's own window looks again (ctx.Game)
@@ -785,14 +804,7 @@ public partial class CityWindow : Window
             // "If Chars(0).DungeonLevel > False", so there is none in town, and there is no combat
             // here for the giving one either.
             Dragging.Source(row, () => DragPayload.Member(slot));
-            Dragging.Target(row, DragKind.Character, p =>
-            {
-                string? leader = _party.Swap(p.Index, slot);
-                Save();
-                RefreshParty();
-                RefreshSummary();
-                if (!string.IsNullOrEmpty(leader)) Log(leader);
-            });
+            Dragging.Target(row, DragKind.Character, p => DropMemberOn(p.Index, slot));
             Dragging.Target(row, DragKind.Item, p =>
             {
                 if (slot == _party.SelectedIndex) return;
@@ -1646,7 +1658,7 @@ public partial class CityWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true };
 
         // in frmInteract's font, the form it stands for, through the Options fonts (UiFonts)
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title,
             Width = 420, Height = 300,
@@ -1688,7 +1700,7 @@ public partial class CityWindow : Window
         var ok = new Button { Content = "OK", IsDefault = true };
         var cancel = new Button { Content = "Cancel", IsCancel = true };
         // fn170D's frmInteract, in its font through the Options fonts (UiFonts)
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title,
             Width = 380, SizeToContent = SizeToContent.Height,
@@ -1723,7 +1735,7 @@ public partial class CityWindow : Window
         bool yes = false;
         var yesBtn = new Button { Content = "Yes", IsDefault = true };
         var noBtn = new Button { Content = "No", IsCancel = true };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = title,
             Width = 460, SizeToContent = SizeToContent.Height,
@@ -1755,7 +1767,7 @@ public partial class CityWindow : Window
     private async System.Threading.Tasks.Task Tell(string title, string text)
     {
         var okBtn = new Button { Content = "OK", IsDefault = true, IsCancel = true };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = title,
             Width = 420, SizeToContent = SizeToContent.Height,

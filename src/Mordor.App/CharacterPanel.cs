@@ -275,8 +275,45 @@ public sealed class CharacterPanel : UserControl
     /// columns lined up in spaces, which put every caption in the Pro font (corrected 2026-10-14,
     /// docs/FIDELITY.md).
     /// </summary>
+#if BROWSER
+    /// <summary>What the Stats and Buffers pages were last built from, in a page (see <see cref="StatsKey"/>).</summary>
+    private string? _statsDrawnFor, _buffersDrawnFor;
+
+    /// <summary>
+    /// Everything the Stats page shows and lays out by: the words and figures, the bold and red, the
+    /// party position, the fonts and the room across. A step in the dungeon re-shows the character,
+    /// and in a page, where everything is on one thread, building the page's labels each time was a
+    /// good part of a step; the page is built again only when this changes. What is shown is the same.
+    /// </summary>
+    private string StatsKey(Character c)
+    {
+        var form = DesignFonts.CharStat1;
+        var (att, def) = AttackDefence(c);
+        var max = c.RaceDef.Max;
+        var sb = new System.Text.StringBuilder();
+        sb.Append(_statsViewer.Viewport.Width).Append('|').Append(_statsViewer.Bounds.Width).Append('|')
+          .Append(UiFonts.FormGrowth(form.Pass)).Append('|');
+        foreach (string control in new[] { "lblStatInfo(0)", "lblStat(0)", "lblRaceInfo", "lblGuildInfo", "lblSpecial(0)", "elaGroupInfo" })
+            sb.Append(UiFonts.Design(form, control)).Append('|');
+        sb.Append(c.Sex).Append(' ').Append(c.Race).Append(' ').Append(c.Alignment).Append('|').Append(c.Title).Append('|')
+          .Append(_partySize).Append('/').Append(_partyPosition).Append('|')
+          .Append(c.AgeYears).Append('|').Append(c.CurSpellPoints).Append('/').Append(c.MaxSpellPoints).Append('|')
+          .Append(c.Guild.Level).Append('|').Append(c.CurHits).Append('/').Append(c.MaxHits).Append('|')
+          .Append(att).Append('/').Append(def).Append('|').Append(c.Guild.Experience).Append('|').Append(c.GoldOnHand).Append('|');
+        for (int i = 0; i < 6; i++) sb.Append(c.StatWithMods(i, _item)).Append(c.Stats[i] >= max[i] + 5 ? 'B' : '.').Append(',');
+        sb.Append('|').Append(string.Join(",", CharacterStates.Showing(c)));
+        return sb.ToString();
+    }
+#endif
+
     private void StatsPage(Character c)
     {
+#if BROWSER
+        // built again only when something it shows has changed (see StatsKey)
+        string key = StatsKey(c);
+        if (key == _statsDrawnFor && _stats.Children.Count > 0) return;
+        _statsDrawnFor = key;
+#endif
         _stats.Children.Clear();
         var form = DesignFonts.CharStat1;
         DesignFont caption = UiFonts.Design(form, "lblStatInfo(0)"), figure = UiFonts.Design(form, "lblStat(0)"),
@@ -439,17 +476,42 @@ public sealed class CharacterPanel : UserControl
     /// Req and Mod figures are centred under their stat's name, where the original puts them a column
     /// after the name's start (a deviation, docs/FIDELITY.md).
     /// </summary>
+    /// <summary>The widest glyph and the line height, by face and size: measured once, not on every draw.</summary>
+    private static readonly Dictionary<(string Face, double Size), (double MaxWidth, double Height)> Metrics = new();
+
+#if BROWSER
+    /// <summary>
+    /// What each page was last drawn from. A page's controls are built again only when its text or
+    /// font has changed: a step in the dungeon re-shows the character, and building three pages of
+    /// text blocks on every step made the page fall behind held keys. What is shown is the same.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Canvas, DrawnFrom> Drawn = new();
+    private sealed record DrawnFrom(List<CharStatFile.Piece> Pieces, bool Spread, string Face, double Size);
+#endif
+
     private static void Draw(Canvas page, IEnumerable<CharStatFile.Piece> pieces, bool spread = false)
     {
+        var all = pieces.ToList();
+#if BROWSER
+        string faceName = PictureFace.Name;
+        if (Drawn.TryGetValue(page, out var last) && last.Spread == spread && last.Face == faceName && last.Size == PageFontSize
+            && page.Children.Count > 0 && last.Pieces.SequenceEqual(all))
+            return;
+        Drawn.AddOrUpdate(page, new DrawnFrom(all, spread, faceName, PageFontSize));
+#endif
         page.Children.Clear();
         var face = new Typeface(PictureFace);
         FormattedText Measure(string s) => new(s, System.Globalization.CultureInfo.CurrentCulture,
                                                FlowDirection.LeftToRight, face, PageFontSize, Palette.Text);
         // the widest glyph of the ANSI set the picture box's font covers, and the line height
-        double maxWidth = Enumerable.Range(0x20, 0xE0).Where(ch => ch < 0x7F || ch > 0x9F)
-                                    .Max(ch => Measure(((char)ch).ToString()).WidthIncludingTrailingWhitespace);
-        double height = Measure("X").Height;
-        var shown = pieces.Where(p => p.OnScreen).ToList();
+        var key = (PictureFace.Name, PageFontSize);
+        if (!Metrics.TryGetValue(key, out var metrics))
+            Metrics[key] = metrics = (Enumerable.Range(0x20, 0xE0).Where(ch => ch < 0x7F || ch > 0x9F)
+                                                .Max(ch => Measure(((char)ch).ToString()).WidthIncludingTrailingWhitespace),
+                                      Measure("X").Height);
+        double maxWidth = metrics.MaxWidth;
+        double height = metrics.Height;
+        var shown = all.Where(p => p.OnScreen).ToList();
         // a piece's own width, in its own weight and slant
         double Width(CharStatFile.Piece p) => new FormattedText(p.Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface(PictureFace, p.Italic ? FontStyle.Italic : FontStyle.Normal, p.Bold ? FontWeight.Bold : FontWeight.Normal),
@@ -520,6 +582,13 @@ public sealed class CharacterPanel : UserControl
 
     private void BuffersPage(Character c)
     {
+#if BROWSER
+        // built again only when a slot's words have changed: a step re-shows the character
+        string key = string.Join("\n", Enumerable.Range(0, SpellBuffers.Count)
+            .Select(i => SpellBuffers.Describe(c, i, _spells, _item) + "\t" + SpellBuffers.CostText(c, i, _spells)));
+        if (key == _buffersDrawnFor && _buffers.Children.Count > 0) return;
+        _buffersDrawnFor = key;
+#endif
         _buffers.Children.Clear();
         for (int i = 0; i < SpellBuffers.Count; i++)
         {

@@ -1,6 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:MordorWindow xmlns:app="using:Mordor.App" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:app="clr-namespace:Mordor.App"
         x:Class="Mordor.App.MainWindow"
         Title="OpenDejenol — Data Browser"
         Width="1100" Height="720"
@@ -82,4 +81,4 @@
             </TabItem>
         </TabControl>
     </DockPanel>
-</Window>
+</app:MordorWindow>

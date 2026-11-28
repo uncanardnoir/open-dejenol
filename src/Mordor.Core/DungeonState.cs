@@ -167,6 +167,7 @@ public sealed class DungeonState
 
     public static DungeonState Load(string savesDir)
     {
+        FlushPending();   // a save put off in a page is on disk before the file is read
         try
         {
             string p = PathFor(savesDir);
@@ -208,11 +209,30 @@ public sealed class DungeonState
     /// </summary>
     public void Save(string savesDir)
     {
+        if (DeferSaves) { var state = this; _pending = () => state.SaveNow(savesDir); return; }
+        SaveNow(savesDir);
+    }
+
+    /// <summary>
+    /// Set by the browser page only: a save marks the state as changed, and it is written at the page's
+    /// next sync (<see cref="FlushPending"/>, every two seconds and when the page is hidden) - once,
+    /// however many saves came before it. dungeon.json runs to megabytes, and in a page, on one thread,
+    /// writing it at every area change stalled the step that changed area. Never set on the PC.
+    /// </summary>
+    public static bool DeferSaves { get; set; }
+
+    private static Action? _pending;
+
+    /// <summary>A save put off by <see cref="DeferSaves"/>, written now; nothing when there is none.</summary>
+    public static void FlushPending() => System.Threading.Interlocked.Exchange(ref _pending, null)?.Invoke();
+
+    private void SaveNow(string savesDir)
+    {
         try
         {
             Directory.CreateDirectory(savesDir);
             string p = PathFor(savesDir);
-            SafeFile.WriteAllText(p, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteAllText(p, JsonSerializer.Serialize(this, SaveJson.Options));
         }
         catch { }
     }

@@ -8,7 +8,7 @@ namespace Mordor.App;
 /// named after the real ones on a frame so dragging, resizing, rolling up, maximising, closing and
 /// the stacking order can all be tried without disturbing the game.
 /// </summary>
-public sealed class MdiDemoWindow : Window
+public sealed class MdiDemoWindow : MordorWindow
 {
     public MdiDemoWindow()
     {

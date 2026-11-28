@@ -12,7 +12,7 @@ using Mordor.Core;
 
 namespace Mordor.App;
 
-public partial class DungeonWindow : Window
+public partial class DungeonWindow : MordorWindow
 {
     private readonly Party _party;
 
@@ -154,7 +154,6 @@ public partial class DungeonWindow : Window
         SheetSpellText.Background = Palette.List;
         MessageLog.Background = Palette.Well;
         MessageLog.BorderBrush = FormPage.Bevel;
-        KeyboardHome.Follow(this);   // Linux: keys come here, not to a window only hidden (issue #6)
         // the frame's caption, " (Limited Version)" after it in the shareware build (FRMMAIN.BAS:148-152)
         Title = LimitedVersion.FrameCaption;
         // MDIForm_QueryUnload (FRMMAIN.BAS:167-175): a close the user asks for - the X, Alt+F4, the
@@ -474,7 +473,7 @@ public partial class DungeonWindow : Window
     /// laid over the first, with a toolbar and a set of child windows of its own, and the town's
     /// frame still showing behind.
     /// </summary>
-    private Window? _outer;
+    private MordorWindow? _outer;
 
     /// <summary>What <see cref="RunInside"/> hands back, finished when the dungeon is left.</summary>
     private System.Threading.Tasks.TaskCompletionSource? _hosted;
@@ -510,7 +509,7 @@ public partial class DungeonWindow : Window
     }
 
     /// <summary>The window a box or a dialog is shown over: the frame the dungeon is in.</summary>
-    private Window DialogOwner => _outer ?? this;
+    private MordorWindow DialogOwner => _outer ?? this;
 
     /// <summary>The element with the keyboard focus, in whichever frame this is in.</summary>
     private IInputElement? FocusedElement() => TopLevel.GetTopLevel(Root)?.FocusManager?.GetFocusedElement();
@@ -520,7 +519,7 @@ public partial class DungeonWindow : Window
     /// city's frame through <paramref name="mount"/>; <paramref name="unmount"/> puts the town back.
     /// The task finishes once the dungeon has been left and everything its closing saved is saved.
     /// </summary>
-    public System.Threading.Tasks.Task RunInside(Window frame, Action<Control> mount, Action unmount)
+    public System.Threading.Tasks.Task RunInside(MordorWindow frame, Action<Control> mount, Action unmount)
     {
         _outer = frame;
         _unmount = unmount;
@@ -1493,19 +1492,27 @@ public partial class DungeonWindow : Window
     /// window ... to the name of the receiving character". It refuses while engaged too, in its own
     /// words, and a drop on yourself does nothing at all (FRMGROUP.BAS:192-200).
     /// </summary>
+    /// <summary>
+    /// <c>lblName_DragDrop</c>'s "CHAR" (FRMGROUP.BAS:185-250): the member at <paramref name="dragged"/>
+    /// let go on the one at <paramref name="which"/> - the two swap places, refused while a group is
+    /// engaged.
+    /// </summary>
+    private void DropMemberOn(int dragged, int which)
+    {
+        if (Engaged) { Say("You cannot rearrange the party during combat!"); return; }
+        string? leader = _party.Swap(dragged, which);
+        _captionNamed = true;   // mdrmulSwitch, then the caption set outright (FRMGROUP.BAS:240, 247-249)
+        SaveChar();
+        RefreshParty();
+        Redraw(sub0956: false);
+        if (leader != null) Log(leader);   // a sub085B (FRMGROUP.BAS:243); it went to the label, and only there
+    }
+
     private void WirePartyRow(Control row, int which)
     {
+        // (the browser's phone screen drags its own rows onto each other through DropMemberOn too)
         Dragging.Source(row, () => DragPayload.Member(which));
-        Dragging.Target(row, DragKind.Character, p =>
-        {
-            if (Engaged) { Say("You cannot rearrange the party during combat!"); return; }
-            string? leader = _party.Swap(p.Index, which);
-            _captionNamed = true;   // mdrmulSwitch, then the caption set outright (FRMGROUP.BAS:240, 247-249)
-            SaveChar();
-            RefreshParty();
-            Redraw(sub0956: false);
-            if (leader != null) Log(leader);   // a sub085B (FRMGROUP.BAS:243); it went to the label, and only there
-        });
+        Dragging.Target(row, DragKind.Character, p => DropMemberOn(p.Index, which));
         // a companion picture ("COMP") is neither a vault line, an item nor a name: lblName_DragDrop
         // makes the same combat refusal and then runs lblName_Click Index (FRMGROUP.BAS:214-220), so
         // the commands go to the member it was let go over, and nothing else happens
@@ -1870,6 +1877,10 @@ public partial class DungeonWindow : Window
     /// </summary>
     private void RefreshPartyRows()
     {
+        // the browser's phone screen covers the window: drawn again when it is shown (DungeonWindow.Phone)
+        bool covered = false;
+        PhoneCovers(ref covered);
+        if (covered) return;
         PartyRows.Children.Clear();
         var modColumns = ModSlots.PartyHeader(PartyHeader, 5);   // the mods' party columns, if any (docs/MODDING.md)
         for (int i = 0; i < _party.Size; i++)
@@ -2652,7 +2663,7 @@ public partial class DungeonWindow : Window
     private async System.Threading.Tasks.Task Tell(string title, string body)
     {
         var ok = new Button { Content = "OK", IsDefault = true };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = title,
             Width = 560, SizeToContent = SizeToContent.Height,
@@ -2803,7 +2814,7 @@ public partial class DungeonWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true };
 
         // fn170D's frmInteract, in its font through the Options fonts (UiFonts)
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title,
             Width = 380, Height = 210,
@@ -3102,7 +3113,7 @@ public partial class DungeonWindow : Window
         bool yes = false;
         var yesBtn = new Button { Content = "Yes", IsDefault = true };
         var noBtn = new Button { Content = "No", IsCancel = true };
-        var win = new Window
+        var win = new MordorWindow
         {
             Title = title,
             Width = 460, SizeToContent = SizeToContent.Height,
@@ -5089,7 +5100,17 @@ public partial class DungeonWindow : Window
     public IReadOnlyList<MessageLook> MessageLooks => _messageLooks;
 
     /// <summary>lstMessages_DblClick: empties the window.</summary>
-    private void OnClearMessages(object? s, Avalonia.Interactivity.RoutedEventArgs e) => ClearMessages();
+    private void OnClearMessages(object? s, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        // the browser's phone screen opens the messages over the whole screen on a double tap instead,
+        // with a Clear button of its own there (DungeonWindow.Phone); with none, nothing is taken
+        bool taken = false;
+        PhoneMessagesDoubleTap(ref taken);
+        if (!taken) ClearMessages();
+    }
+
+    /// <summary>A double click on the messages taken by the browser's phone screen (DungeonWindow.Phone).</summary>
+    partial void PhoneMessagesDoubleTap(ref bool taken);
 
     private void ClearMessages()
     {
@@ -6759,19 +6780,45 @@ public partial class DungeonWindow : Window
     /// </param>
     private void Redraw(bool sub0956 = true)
     {
+#if BROWSER
+        // a slow redraw, in the page's console: which part of it (the page has one thread)
+        var slow = System.Diagnostics.Stopwatch.StartNew(); var at = new long[6];
+#endif
         RecordArrival();
         SyncAreas();   // M59BB follows the leader on every step (MAZEMOD.BAS:822-824)
         if (sub0956) _listed.Sync(_party.Members);
+#if BROWSER
+        at[0] = slow.ElapsedMilliseconds;
+#endif
         // lblRoom, top left of the Dungeon window: "26,6,6 West [ 1 ]" (help screenshot
         // game_files/dmainw1.png) - x, y, level, facing and how many are in the area, the dead after
         // a plus (MAZEMOD.BAS:309-331). The port had read the number as the focused member's
         // place and put the name after it; see LookAround.Readout for the lost flags.
         var (_, living, dead) = WalkHere();
+#if BROWSER
+        at[1] = slow.ElapsedMilliseconds;
+#endif
         PosText.Text = LookAround.Readout(_ch, _party.Members[0], _nav.X + 1, _nav.Y + 1, _level, _nav.Facing, living, dead);
+#if BROWSER
+        at[2] = slow.ElapsedMilliseconds;
+#endif
         RetitleDungeon();
+#if BROWSER
+        at[3] = slow.ElapsedMilliseconds;
+#endif
         RenderView();
+#if BROWSER
+        at[4] = slow.ElapsedMilliseconds;
+#endif
         RefreshParty();
+#if BROWSER
+        at[5] = slow.ElapsedMilliseconds;
+#endif
         PushToAutomap();
+#if BROWSER
+        if (slow.ElapsedMilliseconds > 30)
+            Console.WriteLine($"spike: slow redraw {slow.ElapsedMilliseconds} ms: areas {at[0]} walk {at[1] - at[0]} readout {at[2] - at[1]} panel {at[3] - at[2]} view {at[4] - at[3]} party {at[5] - at[4]} automap {slow.ElapsedMilliseconds - at[5]}");
+#endif
     }
 
     /// <summary>

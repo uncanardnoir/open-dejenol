@@ -14,7 +14,7 @@ namespace Mordor.App;
 /// </summary>
 internal static class PickList
 {
-    public static async System.Threading.Tasks.Task<int> Ask(Window owner, string title, string prompt, IReadOnlyList<string> options, int selected = 0)
+    public static async System.Threading.Tasks.Task<int> Ask(MordorWindow owner, string title, string prompt, IReadOnlyList<string> options, int selected = 0)
     {
         int chosen = -1;
         var list = new ListBox { Height = 180, ItemsSource = options.ToList() };
@@ -22,7 +22,7 @@ internal static class PickList
         var cancel = new Button { Content = "Cancel", IsCancel = true };
 
         // in frmInteract's font, the form it stands for, through the Options fonts (UiFonts)
-        var win = UiFonts.Set(new Window
+        var win = UiFonts.Set(new MordorWindow
         {
             Title = title,
             Width = 420, Height = 300,
@@ -60,9 +60,9 @@ internal static class PickList
     /// </summary>
     public static System.Threading.Tasks.Task<int> ForMods(string title, string prompt, IReadOnlyList<string> options, object? over, int selected = 0)
     {
-        Window? frame = over == null
-            ? (Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow
-            : over is Visual v && TopLevel.GetTopLevel(v) is Window w ? ModWindows.FrameOf(w) : null;
+        MordorWindow? frame = over == null
+            ? (Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow as object as MordorWindow
+            : over is Visual v && MordorWindow.Of(v) is MordorWindow w ? ModWindows.FrameOf(w) : null;
         if (frame == null || !frame.IsVisible) return System.Threading.Tasks.Task.FromResult(-1);
         return Ask(frame, title, prompt, options, selected);
     }

@@ -33,7 +33,7 @@ namespace Mordor.App;
 /// devising; it is now the same twenty-seven 15x15 cells the original blits, laid out by the same
 /// arithmetic.
 /// </summary>
-public partial class AutomapWindow : Window
+public partial class AutomapWindow : MordorWindow
 {
     private readonly IReadOnlyList<Floor> _floors;
     private SharedMap _map;
@@ -333,7 +333,7 @@ public partial class AutomapWindow : Window
         _view = new AutomapView(() => _level, () => _deepest,
                                 lv => FloorFor(lv) is { } f ? (f.Width, f.Height) : (0, 0),
                                 lv => Go(lv), RefreshMarks, StartPick, () => FinishPick(null), () => _pick != null,
-                                YouForMods, RecordFor);
+                                YouForMods, RecordFor, () => _map.Version);
         // a mod disabled for throwing, or a setting of one changed: its marks are asked for again
         FormArea.AttachedToVisualTree += (_, _) => Listen(ModHost.Active);
         FormArea.DetachedFromVisualTree += (_, _) => Listen(null);

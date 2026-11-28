@@ -1,6 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:MordorWindow xmlns:app="using:Mordor.App" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:app="clr-namespace:Mordor.App"
         x:Class="Mordor.App.TitleWindow"
         Title=""
         Width="599" Height="398" CanResize="False"
@@ -64,7 +63,7 @@
                    FontSize="11" TextWrapping="Wrap"/>
     </Canvas>
 
-    <Window.Styles>
+    <app:MordorWindow.Styles>
         <Style Selector="Button.menu">
             <Setter Property="Padding" Value="0"/>
             <Setter Property="FontSize" Value="13"/>
@@ -89,5 +88,5 @@
         <Style Selector="Button.maroon:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.maroon:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Foreground" Value="{x:Static app:FixedColour.Win31Maroon}"/>
         </Style>
-    </Window.Styles>
-</Window>
+    </app:MordorWindow.Styles>
+</app:MordorWindow>

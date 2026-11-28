@@ -40,7 +40,7 @@ namespace Mordor.App;
 /// WinHelp; the reversed look of the jump the keyboard is on is the port's. WinHelp's Back button
 /// has no counterpart, as none of its button bar does.
 /// </summary>
-public partial class HelpWindow : Window
+public partial class HelpWindow : MordorWindow
 {
     /// <summary>A tabbed line's first-cell start and tab stops, in points; -1 is a default stop.</summary>
     internal sealed record TabRow(double Start, double[] Stops);

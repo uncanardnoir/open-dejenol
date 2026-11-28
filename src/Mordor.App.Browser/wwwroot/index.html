@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>OpenDejenol</title>
+  <meta charset="UTF-8" />
+  <!-- the page is never zoomed by the browser: a pinch is the game's (the full-screen automap) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- installable: on a phone, "Add to Home screen" opens it full screen and held sideways -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <meta name="theme-color" content="#101018" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #101018; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+    #out { height: 100%; }
+    #loading { color: #ccc; font: 16px sans-serif; position: absolute; top: 45%; width: 100%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading OpenDejenol...</div>
+  <div id="out"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

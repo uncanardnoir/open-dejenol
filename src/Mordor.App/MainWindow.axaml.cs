@@ -11,7 +11,7 @@ using Mordor.Core;
 
 namespace Mordor.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : MordorWindow
 {
     private List<Floor> _dungeon = new();
     private const int Cell = 20;
@@ -53,7 +53,7 @@ public partial class MainWindow : Window
 
         var list = new ListBox { ItemsSource = rows, Height = 240 };
         var open = new Button { Content = "Open", Background = FixedColour.GoButton };
-        var picker = new Window
+        var picker = new MordorWindow
         {
             Title = "Load Character", Width = 420, Height = 360,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,

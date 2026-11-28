@@ -103,6 +103,12 @@ internal sealed class FormPage
     /// <summary>elaElastic(0), which every control is placed in.</summary>
     public Canvas Root { get; }
 
+    /// <summary>
+    /// A form that grows with its window (the General Store): given the room the window has past the
+    /// form, across and down, it lays itself out in it. Null for a form of fixed size.
+    /// </summary>
+    public Action<double, double>? Grow { get; set; }
+
     /// <param name="clientW">The form's ScaleWidth, in twips.</param>
     /// <param name="clientH">The form's ScaleHeight, in twips.</param>
     /// <param name="elastic">elaElastic(0)'s rectangle in the client, in twips.</param>
