@@ -521,7 +521,7 @@ public static class Librarian
             try
             {
                 Directory.CreateDirectory(savesDir);
-                SafeFile.WriteAllText(p, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                SafeFile.WriteAllText(p, JsonSerializer.Serialize(this, SaveJson.Options));
             }
             catch (Exception ex) { Note?.Invoke($"{p} could not be written ({ex.Message})"); }
         }

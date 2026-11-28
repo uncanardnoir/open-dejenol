@@ -127,7 +127,7 @@ public static class SaveImport
             if (!writtenNames.Contains(p.Leader)) continue;
             string file = "party-" + Character.SafeFileName(p.Leader) + ".json";
             SafeFile.WriteAllText(Path.Combine(savesDir, file),
-                JsonSerializer.Serialize(new { Leader = p.Leader, Members = p.Members }, new JsonSerializerOptions { WriteIndented = true }));
+                JsonSerializer.Serialize(new { Leader = p.Leader, Members = p.Members }, SaveJson.Options));
             written.Add(file);
         }
 

@@ -5216,6 +5216,7 @@ public static partial class SelfCheckProbe
         Section(() => LegacyInstallerChecks(dir));
         Section(() => ImportChecks(dir));
         Section(() => SafeSaveChecks(dir));
+        Section(AutoBackupChecks);
 
         Console.WriteLine(_failed == 0 ? "\nall checks passed" : $"\n{_failed} CHECK(S) FAILED");
         return _failed == 0 ? 0 : 1;

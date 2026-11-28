@@ -35,7 +35,7 @@ public static class Roster
         try
         {
             Directory.CreateDirectory(savesDir);
-            SafeFile.WriteAllText(PathFor(savesDir), JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteAllText(PathFor(savesDir), JsonSerializer.Serialize(records, SaveJson.Options));
         }
         catch { }
     }

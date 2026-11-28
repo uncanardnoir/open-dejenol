@@ -437,17 +437,25 @@ public sealed class CharacterPanel : UserControl
     /// Req and Mod figures are centred under their stat's name, where the original puts them a column
     /// after the name's start (a deviation, docs/FIDELITY.md).
     /// </summary>
+    /// <summary>The widest glyph and the line height, by face and size: measured once, not on every draw.</summary>
+    private static readonly Dictionary<(string Face, double Size), (double MaxWidth, double Height)> Metrics = new();
+
     private static void Draw(Canvas page, IEnumerable<CharStatFile.Piece> pieces, bool spread = false)
     {
+        var all = pieces.ToList();
         page.Children.Clear();
         var face = new Typeface(PictureFace);
         FormattedText Measure(string s) => new(s, System.Globalization.CultureInfo.CurrentCulture,
                                                FlowDirection.LeftToRight, face, PageFontSize, Brushes.Gainsboro);
         // the widest glyph of the ANSI set the picture box's font covers, and the line height
-        double maxWidth = Enumerable.Range(0x20, 0xE0).Where(ch => ch < 0x7F || ch > 0x9F)
-                                    .Max(ch => Measure(((char)ch).ToString()).WidthIncludingTrailingWhitespace);
-        double height = Measure("X").Height;
-        var shown = pieces.Where(p => p.OnScreen).ToList();
+        var key = (PictureFace.Name, PageFontSize);
+        if (!Metrics.TryGetValue(key, out var metrics))
+            Metrics[key] = metrics = (Enumerable.Range(0x20, 0xE0).Where(ch => ch < 0x7F || ch > 0x9F)
+                                                .Max(ch => Measure(((char)ch).ToString()).WidthIncludingTrailingWhitespace),
+                                      Measure("X").Height);
+        double maxWidth = metrics.MaxWidth;
+        double height = metrics.Height;
+        var shown = all.Where(p => p.OnScreen).ToList();
         // a piece's own width, in its own weight and slant
         double Width(CharStatFile.Piece p) => new FormattedText(p.Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface(PictureFace, p.Italic ? FontStyle.Italic : FontStyle.Normal, p.Bold ? FontWeight.Bold : FontWeight.Normal),

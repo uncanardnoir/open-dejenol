@@ -219,7 +219,7 @@ public sealed class StoreStock
         try
         {
             Directory.CreateDirectory(savesDir);
-            SafeFile.WriteAllText(PathFor(savesDir), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteAllText(PathFor(savesDir), JsonSerializer.Serialize(this, SaveJson.Options));
         }
         catch { }
     }

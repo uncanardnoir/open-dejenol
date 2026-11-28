@@ -24,7 +24,7 @@ public partial class App : Application
             var loop = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
             loop.Tick += (_, _) => Audio.TickMusic();
             loop.Start();
-            desktop.Exit += (_, _) => Audio.StopMusic();
+            desktop.Exit += (_, _) => { Audio.StopMusic(); CrashLog.SessionEnded(); };
             string test = Environment.GetEnvironmentVariable("MORDOR_TEST") ?? "";
             if (test == "mdi") { desktop.MainWindow = new MdiDemoWindow(); base.OnFrameworkInitializationCompleted(); return; }
             // The smoke hooks plant characters, log lines, records and even a whole automap. They

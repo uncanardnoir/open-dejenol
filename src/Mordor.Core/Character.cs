@@ -1582,7 +1582,6 @@ public sealed class Character : System.Text.Json.Serialization.IJsonOnDeserializ
 
     // ---- Persistence ----
 
-    private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
 
     /// <summary>
     /// The port's own: the mods that were running when this was last saved, "id@version" each
@@ -1603,7 +1602,7 @@ public sealed class Character : System.Text.Json.Serialization.IJsonOnDeserializ
         Mods = Saves.ModTag?.Invoke();
         // a per-user saves folder (Saves.DirFor) is only named until something is first written there
         if (Path.GetDirectoryName(path) is { Length: > 0 } dir) Directory.CreateDirectory(dir);
-        SafeFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonOpts));
+        SafeFile.WriteAllText(path, JsonSerializer.Serialize(this, SaveJson.Options));
     }
 
     /// <summary>

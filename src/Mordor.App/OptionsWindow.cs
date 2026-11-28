@@ -350,11 +350,102 @@ public sealed class OptionsWindow : Window
             HorizontalContentAlignment = HorizontalAlignment.Center,
         };
         import.Click += async (_, _) => await ImportWindow.Run(this, _gameDir, SavesDir);
+        // the port's own: the backups taken at each start (AutoBackups), from the main menu only
+        var automatic = new Button
+        {
+            Content = "Restore an Automatic Backup...",
+            IsEnabled = !_inGame,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+        };
+        automatic.Click += async (_, _) => await RestoreAutomatic();
         return new StackPanel
         {
             Spacing = 6,
-            Children = { _lastBackup, Make("Backup", true), Make("Restore", false), import },
+            Children = { _lastBackup, Make("Backup", true), Make("Restore", false), import, automatic },
         };
+    }
+
+    /// <summary>
+    /// The port's own: one of the backups taken at each start (<see cref="AutoBackups"/>) put back, after
+    /// the saves as they are now are backed up too; then the game shuts down, as the original's Restore
+    /// does, so nothing of this run writes over what was put back.
+    /// </summary>
+    private async System.Threading.Tasks.Task RestoreAutomatic()
+    {
+        var list = AutoBackups.List(SavesDir);
+        if (list.Count == 0)
+        {
+            await OriginalBox.Tell(this, "Automatic Backups",
+                "There are no automatic backups yet. One is taken of your saves each time Mordor starts.");
+            return;
+        }
+        static string When(DateTime t) =>
+            t.Date == DateTime.Today ? $"Today {t:HH:mm}"
+            : t.Date == DateTime.Today.AddDays(-1) ? $"Yesterday {t:HH:mm}"
+            : t.ToString("ddd d MMM yyyy  HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+        static string Line(AutoBackups.Entry e) =>
+            $"{When(e.Taken)}   -   {(e.Characters.Count == 0 ? "no characters" : string.Join(", ", e.Characters))}";
+        var rows = new ListBox { ItemsSource = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(list, Line)), SelectedIndex = 0, MaxHeight = 320, MinWidth = 420 };
+        AutoBackups.Entry? chosen = null;
+        var restore = new Button { Content = "Restore", IsDefault = true, MinWidth = 90 };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 90 };
+        var box = new Window
+        {
+            Title = "Restore an Automatic Backup",
+            SizeToContent = SizeToContent.WidthAndHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            ShowInTaskbar = false,
+            Content = new StackPanel
+            {
+                Margin = new Avalonia.Thickness(14),
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = "A backup of your saves is taken each time Mordor starts. Choose one to put back; "
+                             + "your saves as they are now are backed up first.",
+                        TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 460,
+                    },
+                    rows,
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Children = { restore, cancel },
+                    },
+                },
+            },
+        };
+        restore.Click += (_, _) => { if (rows.SelectedIndex >= 0) chosen = list[rows.SelectedIndex]; box.Close(); };
+        cancel.Click += (_, _) => box.Close();
+        rows.DoubleTapped += (_, _) => { if (rows.SelectedIndex >= 0) chosen = list[rows.SelectedIndex]; box.Close(); };
+        await box.ShowDialog(this);
+        if (chosen == null) return;
+        if (!await OriginalBox.YesNoDefaultNo(this, "Restore Backup?",
+                $"Put your saves back as they were {When(chosen.Taken)}?\n\n"
+                + "Your saves as they are now are backed up first. Mordor will then shut down.")) return;
+        try { AutoBackups.Restore(SavesDir, chosen, DateTime.Now); }
+        catch (Exception ex)
+        {
+            CrashLog.Write("restoring an automatic backup", ex);
+            await OriginalBox.Tell(this, "Error!", "Error '" + ex.Message + "' occurred while restoring the backup.");
+            return;
+        }
+        await OriginalBox.Tell(this, "Shutting Down...", "Mordor will now be shut down.  Restart Mordor to have restored data take affect!");
+        ShutDown();
+    }
+
+    /// <summary>The game ended, as the original's Backup and Restore end it (mdrEndProgram, End).</summary>
+    private static void ShutDown()
+    {
+        Audio.StopMusic();
+        if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime life)
+            life.Shutdown();
+        else
+            Environment.Exit(0);
     }
 
     private string SavesDir => Saves.DirFor(_gameDir);

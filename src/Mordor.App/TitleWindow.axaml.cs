@@ -35,6 +35,20 @@ public partial class TitleWindow : Window
     /// <summary><c>Chars(Me)</c>: the loaded character, or null when its name is blank.</summary>
     private Character? _loaded;
 
+    /// <summary>The automatic backups begun this run (AutoBackups): at the first title screen, then on a timer.</summary>
+    private static bool _backedUp;
+
+    /// <summary>A backup of the saves of the game folder in use (AutoBackups), a failure said in crash.log.</summary>
+    private static void TakeBackup()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(GameDir)) return;
+            AutoBackups.Take(Saves.DirFor(GameDir), DateTime.Now);
+        }
+        catch (Exception ex) { CrashLog.Write("taking the automatic backup of the saves", ex); }
+    }
+
     public TitleWindow()
     {
         InitializeComponent();
@@ -97,6 +111,17 @@ public partial class TitleWindow : Window
                 if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime quit)
                     quit.Shutdown(0);
                 return;
+            }
+            // the port's own safety net: the saves as they stand put into saves\BACKUP\auto, once a run,
+            // before anything of this run writes to them (AutoBackups) - nothing when they are unchanged
+            if (!_backedUp)
+            {
+                _backedUp = true;
+                TakeBackup();
+                // and every quarter hour after, between the game's own actions (a timer on its thread),
+                // so a backup never catches a save half done; nothing when the saves are unchanged
+                new Avalonia.Threading.DispatcherTimer(AutoBackups.Every, Avalonia.Threading.DispatcherPriority.Background,
+                                                       (_, _) => TakeBackup()).Start();
             }
             SaveFormat.Stamp(SavesDir, Updates.Version);
             // Sub Main's sub03E3 (MAINMOD2.BAS:6437), before the data is read and so before any box

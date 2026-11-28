@@ -212,7 +212,7 @@ public sealed class DungeonState
         {
             Directory.CreateDirectory(savesDir);
             string p = PathFor(savesDir);
-            SafeFile.WriteAllText(p, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteAllText(p, JsonSerializer.Serialize(this, SaveJson.Options));
         }
         catch { }
     }

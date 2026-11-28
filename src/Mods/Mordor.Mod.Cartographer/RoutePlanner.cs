@@ -129,13 +129,25 @@ public static class RoutePlanner
                               AutomapSquare from, Facing? facing, AutomapSquare to)
     {
         if (deepest < 1) return null;
+        // a level's squares are read from the map only when the search first comes to the level: a route
+        // on one level of a deep map had read every square of every level, every time it was worked out
         var levels = new Level?[deepest + 1];
+        var widths = new int[deepest + 1];
+        var heights = new int[deepest + 1];
         var offset = new int[deepest + 2];
         for (int l = 1; l <= deepest; l++)
         {
             var (w, h) = levelSize(l);
             offset[l + 1] = offset[l];
             if (w <= 0 || h <= 0) continue;
+            widths[l] = w; heights[l] = h;
+            offset[l + 1] = offset[l] + w * h * Facings;
+        }
+        Level? LevelOf(int l)
+        {
+            if (l < 1 || l > deepest || widths[l] <= 0) return null;
+            if (levels[l] is { } have) return have;
+            int w = widths[l], h = heights[l];
             var lv = new Level { Width = w, Height = h, Walked = new bool[w * h], Flags = new long[w * h] };
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
@@ -144,21 +156,20 @@ public static class RoutePlanner
                 lv.Walked[y * w + x] = r.Walked;
                 lv.Flags[y * w + x] = r.Flags;
             }
-            levels[l] = lv;
-            offset[l + 1] = offset[l] + w * h * Facings;
+            return levels[l] = lv;
         }
 
-        Level? At(AutomapSquare s) => s.Level >= 1 && s.Level <= deepest && levels[s.Level] is { } lv && lv.In(s.X, s.Y) ? lv : null;
+        Level? At(AutomapSquare s) => LevelOf(s.Level) is { } lv && lv.In(s.X, s.Y) ? lv : null;
         if (At(from) == null || At(to) == null) return null;
 
         int total = offset[deepest + 1];
-        int Index(AutomapSquare s, int f) => offset[s.Level] + (s.Y * levels[s.Level]!.Width + s.X) * Facings + f;
+        int Index(AutomapSquare s, int f) => offset[s.Level] + (s.Y * widths[s.Level] + s.X) * Facings + f;
         AutomapSquare SquareOf(int i)
         {
             int l = 1;
             while (offset[l + 1] <= i) l++;
             int cell = (i - offset[l]) / Facings;
-            return new AutomapSquare(l, cell % levels[l]!.Width, cell / levels[l]!.Width);
+            return new AutomapSquare(l, cell % widths[l], cell / widths[l]);
         }
 
         var cost = new int[total];
