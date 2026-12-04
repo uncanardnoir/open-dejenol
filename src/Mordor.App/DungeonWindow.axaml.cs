@@ -6340,6 +6340,9 @@ public partial class DungeonWindow : Window
     private List<string> OpenChest(CombatEngine fight, Character opener)
     {
         var lines = new List<string>();
+        // "sub09DE mc0538" (MONSMOD.BAS:3500), sound 5, OPEN.WAV: every opening that gets past the
+        // routine's guard, trapped or not, before the disarm roll is looked at. The port had none.
+        Audio.Play(SoundFiles.Name(5));
         if (fight.ChestClass <= 0) return lines;
 
         // l0510, the caption monOpenChest leaves in lblTrap (MONSMOD.BAS:3503, 3507, 3510). It is
@@ -6380,6 +6383,8 @@ public partial class DungeonWindow : Window
             fight.ChestTrap, _party.Members, opener, _level, _rng,
             id => _itemsById.TryGetValue(id, out var it) ? it : null,
             (x, y) => _nav.InBounds(x - 1, y - 1) ? (int)_nav.Floor.At(x - 1, y - 1).Flags : 1 << 19);
+        // each trap's own sub09DE calls open its arm (MONSMOD.BAS:3513-3633); the port had none
+        Audio.PlayAll(result.Sounds);
         lines.AddRange(result.Lines);
         fight.TrapSprung();
         StoreRoom(fight);            // Fight.ChestTrap = False, then fn0F88 (MONSMOD.BAS:3514-3515)

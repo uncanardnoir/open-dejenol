@@ -3415,6 +3415,29 @@ public static partial class SelfCheckProbe
             }
         }
 
+        Console.WriteLine("\nwhat a chest plays (monOpenChest's sub09DE calls, MONSMOD.BAS:3500-3633)");
+        {
+            // every trap's sounds, by name, as SoundFiles names its numbers
+            string trapSounds = string.Join(" | ", Enumerable.Range(0, 12).Select(t => $"{t}:{string.Join("+", ChestTraps.SoundsOf(t))}"));
+            Check("each trap's sounds", trapSounds,
+                  "0: | 1:POISON | 2:DISEASE | 3:EXPLOS+OUCH | 4:FIRE+OUCH | 5:SLIMETR | 6:MAGIC2 | 7:TELEPORT | 8:BLACKOUT | 9:FEAR | 10:WITHER | 11:");
+            var c = Character.Create("probe", RaceData.All[0], Alignment.Neutral, Sex.Male, new[] { 15, 15, 15, 15, 15, 15 });
+            Check("a sprung trap hands them on", string.Join("+", ChestTraps.Spring(3, new List<Character> { c }, c, 1, new Random(1), _ => null, (x, y) => 0).Sounds), "EXPLOS+OUCH");
+            // and the dungeon plays them: OPEN on every opening, before the trap is looked at
+            string dwc = PortSource("src/Mordor.App", "DungeonWindow.axaml.cs");
+            string openChest = Between(dwc, "private List<string> OpenChest(CombatEngine fight, Character opener)", "private Teleported? _chestTeleport;");
+            int openSound = openChest.IndexOf("Audio.Play(SoundFiles.Name(5));", StringComparison.Ordinal);
+            Check("OPEN.WAV on every opening, trapped or not", openSound >= 0 && openSound < openChest.IndexOf("if (fight.ChestTrap == 0)", StringComparison.Ordinal), true);
+            Check("the trap's own sounds are played", openChest.Contains("Audio.PlayAll(result.Sounds);"), true);
+            string monsPath = PortTree.At("decompiled", "MODULE4.BAS");
+            if (System.IO.File.Exists(monsPath))
+            {
+                string src = System.IO.File.ReadAllText(monsPath);
+                Check("the original plays sound 5 as the chest opens", src.Contains("l0502 = Int(Rnd * 100) + 1\r\n    sub09DE mc0538") || src.Contains("l0502 = Int(Rnd * 100) + 1\n    sub09DE mc0538"), true);
+                Check("and the explosion's two", src.Contains("sub09DE mc0546: sub09DE mc0548"), true);
+            }
+        }
+
         // ---- a companion's ordinary blow says nothing ----
         // monCompanionAttack writes two captions across its whole length, both for special attacks
         // - fn128B(companion) + " Stoned one!" and the same with " Electrocuted one!". An ordinary
