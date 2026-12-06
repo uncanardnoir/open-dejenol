@@ -36,6 +36,13 @@ public static class OriginalBox
         Show(owner, title, text, yesNo: true, yesText: yes, noText: no);
 
     /// <summary>
+    /// The port's own: OK and a long text in a read-only box that scrolls and can be copied, wider than
+    /// a MsgBox - the title's "What's new" box (<see cref="Mordor.Core.ReleaseNotes"/>).
+    /// </summary>
+    public static System.Threading.Tasks.Task Notes(Window owner, string title, string text) =>
+        Show(owner, title, text, yesNo: false, scrolls: true);
+
+    /// <summary>
     /// The port's own, for a mod's question at the main menu (<see cref="Mordor.Modding.MainMenuContext.Ask"/>):
     /// this box's look with a button for each caption, the first the default and the last the one
     /// Escape presses. The index of the button pressed, or -1 when the box closed another way.
@@ -248,7 +255,7 @@ public static class OriginalBox
     }
 
     private static async System.Threading.Tasks.Task<bool> Show(Window owner, string title, string text, bool yesNo, bool defaultNo = false,
-                                                                         string yesText = "Yes", string noText = "No")
+                                                                         string yesText = "Yes", string noText = "No", bool scrolls = false)
     {
         if (!CanOwn(owner)) return false;
         bool yes = false;
@@ -256,7 +263,7 @@ public static class OriginalBox
         var win = new Window
         {
             Title = title,
-            Width = 420, SizeToContent = SizeToContent.Height,
+            Width = scrolls ? 560 : 420, SizeToContent = SizeToContent.Height,
             Background = Palette.Window,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
@@ -278,6 +285,14 @@ public static class OriginalBox
             buttons.Children.Add(ok);
             win.Opened += (_, _) => ok.Focus();
         }
+        // the long text is a read-only text box, so it scrolls and can be selected and copied
+        Control body = scrolls
+            ? new TextBox
+            {
+                Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+                MaxHeight = 440, Foreground = Palette.Text, Background = Palette.List,
+            }
+            : new TextBlock { Text = text, Foreground = Palette.Text, TextWrapping = TextWrapping.Wrap };
         win.Content = new Border
         {
             Padding = new Avalonia.Thickness(14),
@@ -286,7 +301,7 @@ public static class OriginalBox
                 Spacing = 12,
                 Children =
                 {
-                    new TextBlock { Text = text, Foreground = Palette.Text, TextWrapping = TextWrapping.Wrap },
+                    body,
                     buttons,
                 },
             },

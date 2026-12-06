@@ -5245,6 +5245,7 @@ public static partial class SelfCheckProbe
         Section(() => Town2Checks(dir));
         Section(() => Fid2Checks(dir));
         Section(() => HandsEquipChecks(dir));
+        Section(() => ReleaseNotesChecks());
         Section(() => FogEdgeChecks(dir));
         Section(() => LostGateChecks());
         Section(() => LostGateSourceChecks());

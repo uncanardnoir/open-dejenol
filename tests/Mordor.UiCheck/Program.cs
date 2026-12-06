@@ -2471,6 +2471,31 @@ Console.WriteLine("\nthe menu shut down under its Public Version box:");
         foreach (var w in welcome) w.Close();
         Pump();
         Check("and its OK marks it seen, nothing thrown", (PortSettings.Load(scratchSaves).Welcomed, string.Join("; ", thrown)), (true, ""));
+        // the port's "What's new" (ReleaseNotes): not on a first run, which only notes the version
+        string version = typeof(TitleWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+        Check("a first run: no \"What's new\" after the Welcome, the version noted as seen",
+              (string.Join(", ", title.OwnedWindows.Where(w => w.IsVisible).Select(w => w.Title)), PortSettings.Load(scratchSaves).NotesSeen), ("", version));
+        title.Close(); Pump();
+
+        // an update: the Welcome seen long ago, these notes never - the box once, its OK notes the version
+        PortSettings.Write(scratchSaves, ReleaseNotes.SeenKey, "");
+        title = new TitleWindow();
+        title.Show(); Pump();
+        var news = title.OwnedWindows.Where(w => w.IsVisible).ToList();
+        string firstLine = ReleaseNotes.Plain(ReleaseNotes.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "RELEASE_NOTES.md")))
+                                                 .First(s => s.Name == version).Text).Split('\n')[0];
+        var notesBox = news.Count == 1 ? news[0].GetVisualDescendants().OfType<TextBox>().FirstOrDefault() : null;
+        Check("after an update: \"What's new\" comes up with this version's notes, in a read-only box to copy from",
+              (string.Join(", ", news.Select(w => w.Title)), notesBox?.Text?.Contains(firstLine) == true, notesBox?.IsReadOnly),
+              ($"What's new in OpenDejenol {version}", true, (bool?)true));
+        Check("not marked seen while it is up", PortSettings.Load(scratchSaves).NotesSeen, "");
+        foreach (var w in news) w.Close();
+        Pump();
+        Check("its OK notes the version, nothing thrown", (PortSettings.Load(scratchSaves).NotesSeen, string.Join("; ", thrown)), (version, ""));
+        title.Close(); Pump();
+        title = new TitleWindow();
+        title.Show(); Pump();
+        Check("and the next start shows nothing", string.Join(", ", title.OwnedWindows.Where(w => w.IsVisible).Select(w => w.Title)), "");
         title.Close(); Pump();
     }
     catch (Exception ex) { Check("the menu's shutdown could be driven", ex.GetType().Name + ": " + ex.Message, ""); }
@@ -2504,6 +2529,7 @@ Console.WriteLine("\nthe menu's close box:");
         TitleWindow.GameDir = game;
         // the first-run boxes already seen, so that the menu stands alone
         PortSettings.Write(scratchSaves, "NotFirstTime", "True");
+        PortSettings.Write(scratchSaves, ReleaseNotes.SeenKey, "999.0.0");   // past every version: no "What's new"
         PortSettings.Write(scratchSaves, "Limited", "True");
         // the user's close box: the platform's own request, which arrives as a close that is not the program's
         var windowImpl = Type.GetType("Avalonia.Platform.IWindowImpl, Avalonia.Controls")!;
@@ -2595,6 +2621,7 @@ Console.WriteLine("\nthe menu while a mod's start-up hook runs:");
         Environment.SetEnvironmentVariable("MORDOR_CRASHLOG", Path.Combine(scratchSaves, "crash.log"));
         TitleWindow.GameDir = game;
         PortSettings.Write(scratchSaves, "NotFirstTime", "True");
+        PortSettings.Write(scratchSaves, ReleaseNotes.SeenKey, "999.0.0");   // past every version: no "What's new"
         PortSettings.Write(scratchSaves, "Limited", "True");
         LimitedVersion.On = false;
         // a mod of this assembly's own, loaded as the game loads any; it waits on the gate, which it
