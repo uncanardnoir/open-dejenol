@@ -212,7 +212,7 @@ public partial class DungeonWindow : Window
         SheetSpellText.AddHandler(KeyDownEvent, (_, k) =>
         {
             if (k.Key is Key.Enter or Key.Return) { k.Handled = true; CastTyped(); }
-            else if (k.Key == Key.Escape) { k.Handled = true; Focus(); }
+            else if (k.Key == Key.Escape) { k.Handled = true; KeyboardToGame(); }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // KeyPreview. Every form's Form_KeyDown takes the key before its controls do and hands it
         // to fn1521 or the key queue (FRMCHAR3.BAS:310-331, FRMCHAR4.BAS:17-32, FRMGROUP.BAS:51-66,
@@ -601,7 +601,7 @@ public partial class DungeonWindow : Window
         if (SheetSpellText.IsFocused)
         {
             if (e.Key is Key.Enter or Key.Return) { e.Handled = true; CastTyped(); }   // cmdCast_Click
-            else if (e.Key == Key.Escape) { e.Handled = true; Focus(); }
+            else if (e.Key == Key.Escape) { e.Handled = true; KeyboardToGame(); }
             return;
         }
         // Objects & Spells' Form_KeyDown (FRMCHAR3.BAS:313-318): in a combo box, a text box or a
@@ -610,7 +610,7 @@ public partial class DungeonWindow : Window
         if (FocusedElement() is Visual focused && KeyOwner.KeepsKeys(focused)
             && (SheetPanel.IsVisualAncestorOf(focused) || TopLevel.GetTopLevel(focused) is Avalonia.Controls.Primitives.PopupRoot))
         {
-            if (e.Key == Key.Escape) { e.Handled = true; Focus(); }
+            if (e.Key == Key.Escape) { e.Handled = true; KeyboardToGame(); }
             return;
         }
         // a sub07E2 wait holds the key until it is over (KeyMustWait)
@@ -1002,8 +1002,24 @@ public partial class DungeonWindow : Window
 
     private void Press(Key k, KeyModifiers mods = KeyModifiers.None)
     {
+        // the focus first: a VB button takes it when clicked and cmdAction_Click puts it on picMaze2
+        // (FRMDUNM.BAS:104-108) before the queued key is SendKeys'd (MAINMOD.BAS:1087-1160), so the
+        // key is the game's even when txtSpell or another box had the keyboard (issue #22)
+        KeyboardToGame();
         OnKeyDown(new KeyEventArgs { Key = k, KeyModifiers = mods, RoutedEvent = KeyDownEvent });
-        Focus();   // the keyboard belongs to the window, not to the button that was clicked
+        KeyboardToGame();   // the keyboard belongs to the window, not to the button that was clicked
+    }
+
+    /// <summary>
+    /// The keyboard taken out of whatever box had it and given back to the game - gv1BFC.SetFocus,
+    /// picMaze2.SetFocus. On Windows the window itself refuses it (Focus() answered false with
+    /// txtSpell focused, a player's log for issue #22, where the headless checks' window took it), so
+    /// then nobody has it, which brings every key to the window's own handling all the same, as the
+    /// town and issue #6 have it.
+    /// </summary>
+    private void KeyboardToGame()
+    {
+        if (!Focus()) FocusManager?.Focus(null);   // Avalonia 11's ClearFocus, which was this call
     }
 
     private bool ExecuteGameAction(GameAction action, bool shift = false)

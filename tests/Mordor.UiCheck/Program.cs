@@ -87,7 +87,7 @@ Environment.SetEnvironmentVariable("MORDOR_ART_CACHE", artRoot);
 string? artError = Art.Prepare(game);
 if (artError != null) { Console.WriteLine($"  FAIL  the game's art could not be read: {artError}"); return 1; }
 
-if (args.Skip(1).Any(a => a is "--automap-place-only" or "--uncurse-only" or "--m1full-only" or "--body-recovery-only" or "--switch-pack-only" or "--store-exit-only" or "--store-sale-only" or "--contrast-only" or "--themes-only" or "--resize-only" or "--saves-title-only" or "--gamedata-options-only" or "--playthrough"))
+if (args.Skip(1).Any(a => a is "--automap-place-only" or "--uncurse-only" or "--m1full-only" or "--body-recovery-only" or "--switch-pack-only" or "--spell-box-only" or "--store-exit-only" or "--store-sale-only" or "--contrast-only" or "--themes-only" or "--resize-only" or "--saves-title-only" or "--gamedata-options-only" or "--playthrough"))
 {
     try
     {
@@ -102,6 +102,7 @@ if (args.Skip(1).Any(a => a is "--automap-place-only" or "--uncurse-only" or "--
             : args.Contains("--store-sale-only") ? StoreSaleCheck.Run(game)
             : args.Contains("--m1full-only") ? LegacyInstallerCheck.Run(game)
             : args.Contains("--switch-pack-only") ? SwitchPackClickCheck.Run(game)
+            : args.Contains("--spell-box-only") ? SpellBoxButtonsCheck.Run(game)
             : args.Contains("--body-recovery-only") ? BodyRecoveryCheck.Run(game) : StoreUncurseCheck.Run(game);
     }
     finally
@@ -2841,6 +2842,7 @@ failed += StoreSaleCheck.Run(game);
 failed += LegacyInstallerCheck.Run(game);
 failed += BodyRecoveryCheck.Run(game);
 failed += SwitchPackClickCheck.Run(game);
+failed += SpellBoxButtonsCheck.Run(game);
 failed += FogEdgeCheck.Run(game);
 failed += AutomapPlaceCheck.Run(game, AutomapShots());
 failed += StatItemSaveCheck.Run(game);
