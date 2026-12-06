@@ -179,7 +179,7 @@ public static class ModApi
     public const string GameVersion = "1.1";
 
     /// <summary>Raised whenever a hook is added or its meaning changes, or what a mod is built against changes.</summary>
-    public const int ApiVersion = 18;
+    public const int ApiVersion = 19;
 
     /// <summary>
     /// The major version of Avalonia the game runs on (API version 18: Avalonia 12). A mod whose

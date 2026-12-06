@@ -1419,7 +1419,7 @@ Console.WriteLine("\nmods switched on the main menu, and the in-game Mods page:"
         var featureBoxes = qw.GetVisualDescendants().OfType<CheckBox>().Where(c => !qw.GroupBoxes.ContainsValue(c)).ToList();
         Check("QoL settings: a box per feature, every one editable in the game",
               (string.Join(" | ", featureBoxes.Select(c => c.Content)), featureBoxes.All(c => c.IsEnabled)),
-              ("Unlocked Store alignment choice | Toolbar tooltips | Free window sizes | Next column (XP to next level) | HP/SP bars | XP bar | Quest marks | Unidentified-item marks | Slot and Worn columns | Sortable column headings | Note what a sale stocks | Color-coded combat messages", true));
+              ("Unlocked Store alignment choice | Toolbar tooltips | Free window sizes | Quests leave equipped items | Next column (XP to next level) | HP/SP bars | XP bar | Quest marks | Unidentified-item marks | Slot and Worn columns | Sortable column headings | Note what a sale stocks | Shift-click to ID, Ctrl-click to sell | Color-coded combat messages", true));
         Check("QoL settings: every feature box's tooltip is its description",
               featureBoxes.All(c => ToolTip.GetTip(c) is string tip && tip == qolMod.Manifest.Settings.Single(s => s.Label == (string)c.Content!).Description), true);
         Check("QoL settings: every group heading's tooltip is the group's line",
@@ -1548,9 +1548,11 @@ Console.WriteLine("\nmods switched on the main menu, and the in-game Mods page:"
         var offWin = menuPage.OwnedWindows.OfType<ModSettingsWindow>().SingleOrDefault();
         var offBox = offWin?.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault(c => Equals(c.Content, "Note what a sale stocks"));
         Check("QoL settings: from the main menu with QoL off, the window and its boxes", (offWin != null, offBox?.IsEnabled), (true, (bool?)true));
+        // the group's box is mixed: the merged key covered the three it stood for, and Shift-click to
+        // ID, Ctrl-click to sell (1.16.0), which came later and was never part of it, keeps its default, on
         Check("QoL settings: the old merged key migrated first: the boxes show what the mod will use",
               (offBox?.IsChecked, offWin?.GroupBoxes["Enhanced store UI"].IsChecked, modHost.Settings.Read("QoL", "EnhancedStoreUI") ?? "gone", modHost.Settings.Read("QoL", "SayStoreShelved")),
-              ((bool?)false, (bool?)false, "gone", "False"));
+              ((bool?)false, (bool?)null, "gone", "False"));
         if (offBox != null) { offBox.IsChecked = true; Pump(); }
         Check("QoL settings: and a box there writes the setting", modHost.Settings.ReadFlag("QoL", "SayStoreShelved", false), true);
         SettingsButton(menuPage).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));

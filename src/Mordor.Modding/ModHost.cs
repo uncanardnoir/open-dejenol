@@ -992,6 +992,33 @@ public sealed class ModHost
         return null;
     }
 
+    /// <summary>
+    /// A Shift- or Ctrl-click on a pack line while the General Store is open: the first mod's
+    /// answer, or null (the original: the click only selects the line).
+    /// </summary>
+    public StorePackAction? StorePackClick(Character ch, int line, InventorySlot slot, Item item, bool shift, bool control)
+    {
+        StorePackClick? q = null;
+        foreach (var lm in Live.ToList())
+            if (lm.Context.Decisions.StorePackClick is { } ask
+                && Guard(lm, "StorePackClick", () => ask(q ??= new StorePackClick(ch, line, slot, item, shift, control)), null) is { } action)
+                return action;
+        return null;
+    }
+
+    /// <summary>
+    /// Whether Make Level passes over an equipped copy of an item quest's item: false, the
+    /// original (FRMCTYG.BAS:254-259), unless a mod says otherwise.
+    /// </summary>
+    public bool QuestSkipsEquipped()
+    {
+        bool any = false;
+        foreach (var lm in Live.ToList())
+            if (lm.Context.Decisions.QuestSkipsEquipped is { } ask)
+                any |= Guard(lm, "QuestSkipsEquipped", ask, false);
+        return any;
+    }
+
     /// <summary>A Messages line's colour role (ThemeKeys): the first mod's answer, or null.</summary>
     public string? MessageLineInk(string text, MessageKind kind)
     {

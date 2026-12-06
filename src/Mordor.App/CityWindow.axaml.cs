@@ -1455,7 +1455,8 @@ public partial class CityWindow : Window
         }
         // an item quest's item is handed over here, before the gold is asked for, so a character
         // turned away for want of gold has still given it up (FRMCTYG.BAS:257-266, 298-303)
-        if (!_ch.QuestSatisfied(consume: true))
+        // a mod may have the guild pass over a worn copy (ModDecisions.QuestSkipsEquipped)
+        if (!_ch.QuestSatisfied(consume: true, skipEquipped: Mordor.Modding.ModHost.Active.QuestSkipsEquipped()))
         {
             bool monster = _ch.Guild.QuestType == 1;
             string? named = monster ? _monsters.FirstOrDefault(m => m.Id == _ch.Guild.QuestTarget)?.Name

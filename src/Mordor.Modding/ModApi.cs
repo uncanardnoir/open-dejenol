@@ -870,6 +870,40 @@ public sealed class ModDecisions
     /// does. API version 12 (10 and 11 had <c>TownIncomeToBank</c>, true for the seller's account).
     /// </summary>
     public Func<TownIncome, Character?>? TownIncomeBank { get; set; }
+
+    /// <summary>
+    /// A line of Objects &amp; Spells' Items page was clicked with Shift or Ctrl held while the General
+    /// Store is open (<see cref="StorePackClick"/>). Null, or a null answer, is the original's: a
+    /// click selects the line and nothing more. The first mod with a non-null answer decides. The
+    /// game then does what dropping the item on the Identify box and pressing that box's button does,
+    /// with every check and refusal of the original's - except that a sale of an equipped item is
+    /// never made this way: the item is put in the box and the Sell button left for the player. API
+    /// version 19.
+    /// </summary>
+    public Func<StorePackClick, StorePackAction?>? StorePackClick { get; set; }
+
+    /// <summary>
+    /// Whether an equipped copy of an item quest's item is passed over when the guild looks for it
+    /// at Make Level. Null, or false, is the original's: every pack slot is looked at, worn or not,
+    /// and an equipped copy is taken (FRMCTYG.BAS:254-259). Any mod answering true is enough: then
+    /// only a copy not equipped satisfies the quest and is handed over. API version 19.
+    /// </summary>
+    public Func<bool>? QuestSkipsEquipped { get; set; }
+}
+
+/// <summary>
+/// A Shift- or Ctrl-click on pack line <see cref="Line"/> (0 is the Hands, as the Store's box numbers
+/// them less one) of <see cref="Character"/>, the one the Store serves, while the General Store is open.
+/// </summary>
+public sealed record StorePackClick(Character Character, int Line, InventorySlot Slot, Item Item, bool Shift, bool Control);
+
+/// <summary>What a <see cref="ModDecisions.StorePackClick"/> answer has the Store do with the item.</summary>
+public enum StorePackAction
+{
+    /// <summary>Into the Identify box, then ID: one level more known, at the box's fee.</summary>
+    Identify,
+    /// <summary>Into the Identify box, then Sell - unless it is equipped, when it is only put in the box.</summary>
+    Sell,
 }
 
 /// <summary>What paid a character in town (see <see cref="ModDecisions.TownIncomeBank"/>).</summary>

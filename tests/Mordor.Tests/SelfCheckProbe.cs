@@ -6639,6 +6639,20 @@ public static partial class SelfCheckProbe
                                                                || store.Contains("if (ev.InitialPressMouseButton != MouseButton.Left) return;\r\n            bool wasPressing"), true);
         Check("a lost capture ends it too", store.Contains("buyList.PointerCaptureLost +="), true);
 
+        Console.WriteLine("\na mod's Shift- or Ctrl-click on a pack line (ModDecisions.StorePackClick): the Identify box's drop and button, never selling what is worn");
+        {
+            string click = Between(store, "StorePackClickHandler packClick =", "_storePackClick = packClick;");
+            Check("the line goes in the box as a drop puts it, and the box is read", click.Contains("txtID.Text = Caption(line);\n            IdEnter();")
+                                                                                   || click.Contains("txtID.Text = Caption(line);\r\n            IdEnter();"), true);
+            Check("ID and Sell are the buttons' own", $"{click.Contains("Identify();")} {click.Contains("Sell();")} {store.Contains("idBtn.Click += (_, _) => Identify();")} {store.Contains("sellBtn.Click += (_, _) => Sell();")}", "True True True True");
+            Check("an equipped item is not sold", click.Contains("else if (!slot.Equipped) Sell();"), true);
+            Check("the handler goes when the Store does", store.Contains("if (_storePackClick == packClick) _storePackClick = null;"), true);
+            Check("with mods off, no answer", Mordor.Modding.ModHost.Empty().StorePackClick(new Character(), 1, new InventorySlot { ItemId = 1 }, new Item { Id = 1 }, true, false), null);
+            string city = PortSource("src/Mordor.App", "CityWindow.axaml.cs");
+            Check("Make Level asks whether a worn copy is passed over (ModDecisions.QuestSkipsEquipped)",
+                  city.Contains("_ch.QuestSatisfied(consume: true, skipEquipped: Mordor.Modding.ModHost.Active.QuestSkipsEquipped())"), true);
+        }
+
         Console.WriteLine("\nthe Store's UPDATE after a give and after any pack drop (FRMGROUP.BAS:205-206, FRMCHAR3.BAS:583)");
         {
             string city = PortSource("src/Mordor.App", "CityWindow.axaml.cs");
