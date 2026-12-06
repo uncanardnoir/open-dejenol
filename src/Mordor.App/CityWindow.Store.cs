@@ -1224,6 +1224,9 @@ public partial class CityWindow
         {
             if (At(line) is not (InventorySlot slot, Item it)) return false;
             if (Mordor.Modding.ModHost.Active.StorePackClick(_ch, line, slot, it, shift, control) is not { } action) return false;
+            // the line clicked is the one selected: a Ctrl-click on the selected line is the list's
+            // toggle and leaves none, and the pack's refresh would then go back to the first line
+            PackList.SelectedIndex = line;
             txtID.Text = Caption(line);
             IdEnter();
             if (action == Mordor.Modding.StorePackAction.Identify) Identify();
