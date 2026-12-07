@@ -72,7 +72,7 @@ public static class ReleaseNotes
 
     /// <summary>
     /// The box's text for these sections: the markdown the file is written in, read as plain text -
-    /// bold and code marks dropped, a link its words, a "- " item a bullet. With more than one
+    /// bold, bold italic and code marks dropped, a link its words, a "- " item a bullet. With more than one
     /// version, each is headed by its number.
     /// </summary>
     public static string BoxText(IReadOnlyList<Section> sections) =>
@@ -86,7 +86,7 @@ public static class ReleaseNotes
         {
             string line = raw.TrimEnd();
             line = Regex.Replace(line, @"\[([^\]]+)\]\([^)]*\)", "$1");   // [words](url) -> words
-            line = line.Replace("**", "").Replace("`", "");
+            line = line.Replace("***", "").Replace("**", "").Replace("`", "");   // bold italic, bold, code
             var item = Regex.Match(line, @"^(\s*)[-*]\s+(.*)$");
             if (item.Success)
                 line = (item.Groups[1].Value.Length >= 2 ? "      – " : "• ") + item.Groups[2].Value;

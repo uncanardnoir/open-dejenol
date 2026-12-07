@@ -24,6 +24,8 @@ public static partial class SelfCheckProbe
         Check("a version the file has no section for shows nothing", Shown("0.2.2", "0.2.9"), "");
         Check("the box's text: bold, code and links plain, items bulleted, a nested one indented",
               ReleaseNotes.Plain(all[1].Text), "• Bold: a link and code\n      – nested");
+        Check("a bold italic heading (***Mod***) plain too, no star left over",
+              ReleaseNotes.Plain("**Mod updates**\n***Quality of Life 1.16.0***\n- An item"), "Mod updates\nQuality of Life 1.16.0\n• An item");
         Check("more than one version: each headed by its number",
               ReleaseNotes.BoxText(ReleaseNotes.Unseen(all, "0.2.0", "0.2.2")), "0.2.2\n• Bold: a link and code\n      – nested\n\n0.2.1\nFirst.");
 
