@@ -359,6 +359,9 @@ public static partial class ModProbe
             // ---- the Auto-combat mod and the CombatRound action (ModProbe.AutoCombat.cs) ----
             AutoCombatChecks(dir, scratch, bundled, items, Lookup);
 
+            // ---- the Engine changes mod, RoomSeed and SeerSearch (ModProbe.EngineChanges.cs) ----
+            EngineChangesChecks(scratch, bundled);
+
             // ---- the Cartographer mod and the Automap hooks (ModProbe.Cartographer.cs) ----
             CartographerChecks(scratch, bundled);
 

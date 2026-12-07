@@ -217,6 +217,120 @@ public static class Seer
         return (pick.x, pick.y, pick.classes, false);
     }
 
+    // ---------------------------------------------------------------- the Engine changes mod's Seer
+
+    /// <summary>
+    /// What he says when he has foreseen a room: the words of his exact answer for a character
+    /// (FRMSEEK.BAS:349), with the creature's name.
+    /// </summary>
+    public static string Foreseen(string name, int x, int y, int level) => $"I have detected \"{name}\" at: {x},{y},{level}.";
+
+    /// <summary>
+    /// Not the original's: the Engine changes mod's accurate Seer. He looks through the level's rooms
+    /// for one where <paramref name="target"/> stands, or will stand when it is next made, and names a
+    /// square of it exactly.
+    ///
+    /// Each spawn area is looked at from the first square of it, in his walk's order (a column at a
+    /// time), that is neither rock nor a stud. A room that is due is made there and then, as
+    /// <see cref="EncounterGenerator.InRoom(IReadOnlyList{Monster}, Floor, int, int, int, DungeonState, DateTime, Random, out bool, Character?, Character?, Func{short, Item?}?, Func{RoomRoll, Random?}?)"/>
+    /// would make it on walking in, from its own source of draws (<paramref name="seeded"/>) - so it is
+    /// what the room was going to hold, whoever asks. A room that is not due is read as it stands. A
+    /// room led by the creature is taken first, then one where it is in any group; of those, the
+    /// first in his walk.
+    ///
+    /// The room he names, if he had to make it, is stored as made (<see cref="EncounterGenerator.Refilled"/>):
+    /// the group stands there now, and ages as any other. The others he looked at are left as they
+    /// were. Null when no room has it, or when <paramref name="seeded"/> gives a room no source of
+    /// its own - without one, making a room would be a fresh roll, which he must not be able to
+    /// repeat by asking again. The square is 1-based, as he says it.
+    /// </summary>
+    public static (int x, int y)? Foresee(IReadOnlyList<Monster> all, Floor floor, int level, Monster target, DungeonState state, DateTime now,
+                                          Func<RoomRoll, Random?> seeded, Random rng, Character? asker, Func<short, Item?>? item)
+    {
+        int wanted = -1;
+        for (int i = 0; i < all.Count; i++) if (ReferenceEquals(all[i], target)) { wanted = i; break; }
+        if (wanted < 0) return null;
+        int header = floor.HeaderAreaCount;
+        var looked = new HashSet<int>();
+        (int x, int y, int area, RoomRecord before, Encounter? made)? any = null, led = null;
+        for (int x = 0; x < floor.Width && led == null; x++)
+        {
+            for (int y = 0; y < floor.Height; y++)
+            {
+                int id = floor.AreaIdAt(x, y);
+                if (id <= 0 || floor.Has(x, y, Floor.ROCK) || floor.Has(x, y, Floor.STUD) || !looked.Add(id)) continue;
+                var before = state.LoadRoom(level, id);
+                Encounter? made = null;
+                FoeSlot[] groups;
+                if (state.RefillDue(level, id, header, now))
+                {
+                    if (seeded(new RoomRoll(level, id, before.Foes[0].Stamp)) is not Random own) return null;
+                    made = EncounterGenerator.Refill(all, floor, level, x, y, now, rng, asker, asker, item, own);
+                    if (made.Failed) continue;
+                    groups = made.Foes;
+                }
+                else if (before.AnyStanding) groups = before.Foes;
+                else continue;
+
+                if (groups[0].GroupCount > 0 && groups[0].Ref == wanted) { led = (x, y, id, before, made); break; }
+                if (any == null && groups.Any(g => g.GroupCount > 0 && g.Ref == wanted)) any = (x, y, id, before, made);
+            }
+        }
+        if ((led ?? any) is not { } found) return null;
+        if (found.made != null) EncounterGenerator.Refilled(state, level, found.area, header, found.before, found.made);
+        return (found.x + 1, found.y + 1);
+    }
+
+    /// <summary>
+    /// Not the original's: the Engine changes mod's accurate Seer, for an item. The creatures that
+    /// really can leave it, best first - by how many of it a chest of theirs holds on average, from
+    /// the chest's own rules (<see cref="EncounterGenerator.ChestClass"/>, <see cref="Loot.DropsItem"/>,
+    /// <see cref="Loot.RollDrop"/>, <see cref="Loot.DropsAnother"/>, as <c>monOpenChest</c> opens it,
+    /// unlocked and outside the creature's lair), each counted over <paramref name="samples"/> chests
+    /// drawn from a source seeded by the creature and the item, so the same question always gets the
+    /// same answer. At most <paramref name="most"/>; one whose treasure names the item itself is
+    /// "certain", the original's "(very strong)".
+    /// </summary>
+    public static List<(Monster def, bool certain)> BestCarriers(IReadOnlyList<Monster> monsters, IReadOnlyList<Item> items, Item it,
+                                                                 int most = 3, int samples = 500)
+    {
+        var scored = new List<(Monster def, bool certain, int copies, int order)>();
+        for (int i = 0; i < monsters.Count; i++)
+        {
+            var m = monsters[i];
+            if (m.Id == 0 || m.ItemChance <= 0) continue;
+            bool certain = m.Items.Any(e => e < -1 && Math.Abs(e) - 2 == it.Id);
+            // a type, or any type, reaches no item above the creature's drop level (Asmodeus has a band of his own)
+            bool maybe = certain || ((it.Floor <= m.ItemDropLevel || Asmodeus.Is(m)) && m.Items.Any(e => e == -1 || e == it.Type));
+            if (!maybe) continue;
+            var rng = new Random(unchecked(m.Id * 7919 + it.Id));
+            int copies = 0;
+            for (int s = 0; s < samples; s++)
+            {
+                int chest = EncounterGenerator.ChestClass(m, false, (float)rng.NextDouble() * 99f);
+                if (chest == 0) continue;
+                for (int n = 0; n < 40; n++)
+                {
+                    if (!(n == 0 ? Loot.DropsItem(m, chest, rng) : Loot.DropsAnother(m, rng))) break;
+                    if (Loot.RollDrop(items, m, chest, rng) is not Item drop) break;
+                    if (drop.Id == it.Id) copies++;
+                }
+            }
+            if (copies > 0) scored.Add((m, certain, copies, i));
+        }
+        return scored.OrderByDescending(s => s.copies).ThenBy(s => s.order).Take(most).Select(s => (s.def, s.certain)).ToList();
+    }
+
+    /// <summary>
+    /// The carriers named in his sentence (FRMSEEK.BAS:304-317), every one and in the order given -
+    /// the original draws a random few. None: <see cref="NoSpecificCarrier"/>.
+    /// </summary>
+    public static string CarriersInOrder(IReadOnlyList<(Monster def, bool certain)> found) =>
+        found.Count == 0
+            ? NoSpecificCarrier
+            : "The creature(s) known as " + string.Join(" and ", found.Select(f => f.def.Name + (f.certain ? " (very strong)" : "")))
+              + " come to me as possible carriers for the item you seek.";
+
     /// <summary>
     /// Which creatures might be carrying an item (FRMSEEK.BAS:262-290). A monster qualifies if one
     /// of its eleven treasure entries is this item's *type* and its drop level sits between the

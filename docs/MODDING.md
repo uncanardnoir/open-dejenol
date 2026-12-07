@@ -12,7 +12,7 @@ and the first mod.
 | Save tagging and the "saved with mods that are not running" box | built |
 | Harmony (`ctx.Harmony`, id = mod id; every patch logged, removed if the mod throws) | built |
 | Events: `MessageLogged`, `CharacterSwitched`, `StoreRowClicked`, `CaptionShown`, `ArrivedInTown`, `StoreShelved` | built |
-| Decisions: `StoreAllowsRowChangeWhileChoosing`, `CityAltP`, `MessagesKept`, `TownArrival`, `StoreRowVisible`, `CoverShortfall`, `StoreRowOrder`, `TownIncomeBank`, `StorePackClick`, `QuestSkipsEquipped` | built |
+| Decisions: `StoreAllowsRowChangeWhileChoosing`, `CityAltP`, `MessagesKept`, `TownArrival`, `StoreRowVisible`, `CoverShortfall`, `StoreRowOrder`, `TownIncomeBank`, `StorePackClick`, `QuestSkipsEquipped`, `RoomSeed`, `SeerSearch` | built |
 | UI slots: toolbar tooltips, Objects & Spells commands, pack-line marks (`PackRowDecoration`), Bank-line marks (`BankRowDecoration`), Bank commands (`AddBankCommand`), Party Information columns (`AddPartyColumn`, the PartyRowExtras idea), Store check boxes (`AddStoreOption`), Store Buy-list columns (`AddStoreColumn`), sortable Store headers (`StoreHeaderSort`, `StoreHeaderClicked`), `AddWindow` | built (`AddWindow` windows open from a toolbar button, and remember open/closed and place) |
 | Actions (awaited moments a mod acts through the game's own commands): `EnteredDungeonFromTown`, `LeavingByStairs`, with a `DungeonContext` (the party, the tables, `Cast`, `UseItem`) | built (2026-10-04, for the Kaizen mod) |
 | List settings (mod.json `tables`: rows of text cells, edited on the Mods page, `ModSettings.GetRows`) | built (2026-10-04); no shipped mod declares one since Kaizen 1.1.0 |
@@ -36,6 +36,7 @@ and the first mod.
 | `ModUI.FreeResize` (whether a game window may be dragged to any size, by `GameWindow`; any running mod's true frees it, `ModHost.FreesSize`): the host frees Objects & Spells and Party Information, which the original holds to their proportions, zooms each drawing by the smaller of its ratios and gives the room to the lists, and the General Store, a Fixed Double form the original does not let be resized, whose Buy Items list takes the room; asked again on every mod-setting change. The Quality of Life mod's Free window sizes (1.15.0) uses it - API version 18 | built (2026-11-28) |
 | The 0.2 saves folder (docs/design/SAVES-0.2.md 9.1): `ctx.DataDirectory` is the world's `mods/<mod id>/` (backed up, synced and converted with it; made by the mod's first write); new `ctx.LocalDirectory`, `config/mods/<mod id>/`, this machine's only (never backed up or synced); new `ctx.LegacyDataDirectory`, the saves folder's `0.1-files/` while a world converted from 0.1 still has it, else null - read-only by contract, and the game's `SafeFile` refuses writes there - from which a mod copies its own 0.1 file once; `Character.Id` keys per-character data, and `ModGame.SavedCharacters` (`CharacterRef`: the id and name of every character in the world, loaded or not; `ModHost.SavedCharacterSource` for a test's own) lets a mod re-key data it kept by name; `ModEvents.CharacterDeleted` carries a `CharacterRef` (the id and the name); `MainMenuContext.SavesDirectory` is the root of the 0.2 layout. mod.json `dataFiles`, `SaveRecovery.ModDataFiles`/`IsModFile` and their `ModHost.Discover` call are gone: a mod's files are in its own folder, never characters by path, and the save journal leaves `mods/` out by path. The API offers no call that writes a character or the world's files. The bundled mods bring their 0.1 files over (Cartographer 1.3.0, DPS Meter 1.2.0, Kaizen 1.4.0, iCloud Saves 1.1.0) - API version 18 | built (2026-11-28) |
 | `ModDecisions.StorePackClick` (a left click with Shift or Ctrl on a line of Objects & Spells' Items page while the General Store is open: `StorePackAction.Identify` or `Sell`, which the Store carries out as a drop on its Identify box and a press of ID or Sell, never selling an equipped item) and `ModDecisions.QuestSkipsEquipped` (Make Level's item quest passes over a worn copy). The Quality of Life mod's Shift-click to ID, Ctrl-click to sell and Quests leave equipped items (1.16.0) use them - API version 19 | built (2026-12-06) |
+| `ModDecisions.RoomSeed` (a room about to be made afresh, `RoomRoll` - level, area, stamp - in; a seed out, and the room is drawn from `new Random(seed)`, with what depends on who walked in - the misidentification and the offer to join - drawn from the game's own source, so the same seed makes the same room whoever walks in) and `ModDecisions.SeerSearch` (the Seer asked to locate a monster or an item, `SeerQuery` in; a `SeerSight` out - how deep he reaches, the chance he looks through the level's rooms for the exact square, and whether he names an item's real carriers). The Engine changes mod's accurate Seer uses them - API version 20 | built (2026-12-06) |
 | Events `BlowLanded`, `HitsChanged`, `FightStarted/Ended`; restyling; data and asset mods | not yet |
 
 The Store's alignment choice is back to the original's lock by default; the unlocked choice is in the Quality of Life
@@ -620,6 +621,39 @@ returns, and a mod throwing in its round hook disabled. The dungeon's own comman
 not reachable headless; their source is checked instead: the hook right before the round, the token rather than
 the engine, the list's count rule, the chest count called off, d refused for the held fast, the "you" wording,
 Use below All refused first and then sub0BDE, and every command's test that the fight and the member are live.
+### The Engine changes mod (`src/Mods/Mordor.Mod.EngineChanges`, id `EngineChanges`)
+
+Version 1.0.0 (2026-12-06, the user's design). Changes to how the game itself works, beyond the original - unlike
+the Quality of Life mod's, which change how it is played by hand. Off until ticked on the Mods page, and then each
+change is a setting of its own, off until ticked:
+
+**An accurate Seer** (`AccurateSeer`). A player asked for a Seer who is right: the original's names a random area
+that can hold the creature, from its first square, up to four squares off each way (FRMSEEK.BAS:120-176). There is
+nothing more exact for him to find in the original - a room holds no monster until someone walks into it and it is
+made (sub0A91, fn0D4D) - so the mod makes the rooms knowable first:
+
+- **Rooms from seeds** (`ModDecisions.RoomSeed`). A room made afresh is drawn from a seed of the world's salt, the
+  level, the area and the room's stamp (`RoomSeeds.Seed`, SplitMix64), and only what depends on who walks in from the
+  game's own source. So an empty room with a given stamp will hold one thing, whoever walks in; how often anything
+  appears is the original's. The salt is a random number made at the first seed, kept in the world
+  (`mods/EngineChanges/enginechanges.json`): two worlds are seeded differently, and a world the same way from one
+  session to the next. A world whose salt cannot be written is not seeded, and its Seer is the original's.
+- **The Seer** (`ModDecisions.SeerSearch`). He reaches level 15 (the original stops at 12: "beyond the reach of my
+  powers"), at the original's fee and chance of failing outright for the level. For a monster, once that chance has
+  passed, he looks through the level's rooms at a chance of 1 - 0.05 x the level for one the monster leads or is in -
+  one standing now, or a due one as it will be made - names its square exactly, in his own words for a character
+  found ("I have detected "Kobold" at: 12,7,2."), and makes the room there and then, as walking in would: the group
+  stands there, and ages as any other (it is gone after twice the level's respawn time). Finding none, or not
+  looking, he answers as the original. Asking again finds the same room, and the room is what it was going to be, so
+  he can find a creature but not make more of it. For an item, he names the three creatures that leave most of it
+  per chest by the chest's own rules, best first, in place of the original's random few - whose list often names
+  creatures that cannot leave the item at all and misses ones that can; the chest itself is rolled as the original
+  rolls it, when it is opened.
+
+The checks: the mods probe (the manifest, the seeds and the salt, the Seer's answer, on and off) and the self-check's
+Seer section (a seeded room the same whoever walks in, the Seer's room made, stored and found again, nothing made
+without a seed, the carriers).
+
 ### The iCloud Saves mod (`src/Mods/Mordor.Mod.ICloudSaves`, id `ICloudSaves`)
 
 Version 1.1.0 (1.0.0 2026-11; 1.1.0 2026-11-28, the 0.2 saves folder - docs/design/SAVES-0.2.md 9.3: the world synced
@@ -922,7 +956,21 @@ public sealed class Entry : Mordor.Modding.IMod
   there and presses Sell, each with all the button's own checks and refusals, except that an equipped item is only
   put in the box; null is the original's plain click), `QuestSkipsEquipped` (API version 19: any mod answering true
   has Make Level's item quest pass over an equipped copy, so only one not worn satisfies it and is handed over; the
-  original looks at every slot, FRMCTYG.BAS:254-259). No decision touches the
+  original looks at every slot, FRMCTYG.BAS:254-259), `RoomSeed` (API version 20: a `RoomRoll` - `Level`, `AreaId`,
+  `Stamp`, the room's stamp as read, 0 for a room never made - each time a room is about to be made afresh, as the
+  party walks into a due room or as the Seer looks at one; first non-null wins; with a seed fn0D4D draws the room
+  from `new Random(seed)` and only the misidentification and the offer to join from the game's own source
+  (`EncounterGenerator.Generate`'s side source; the chest's lock is drawn on every square and kept only where it may
+  be), so the same seed makes the same monsters, counts, hits, gold and chest whoever walks in, from any square but a
+  stud (an anti-magic or extinguisher square only leaves the chest unlocked, as the original's does); null is the original's one source), `SeerSearch`
+  (API version 20: a `SeerQuery` - `Asker`, `Monster` or `Item`, `Level` - once the Seer's name match has found one;
+  first non-null wins; a `SeerSight(Reach, Foresight, BestCarriers)`: `Reach` the deepest level he looks on, in place
+  of 12; `Foresight` the chance, once his own search has not failed, that for a monster he looks through the level's
+  rooms, each from its first square that is neither rock nor a stud, making a due one as walking in would (from its
+  `RoomSeed`: with none he does not look) and reading the others, for one the monster leads, else one it is in, the
+  first in his walk, and names that square exactly - storing the room he made, which then stands and ages as any
+  other (`Seer.Foresee`); `BestCarriers` names an item's three best real carriers by the chest's own rules, in place
+  of the original's random few (`Seer.BestCarriers`); null is the original's Seer). No decision touches the
   dungeon's gold: API version 10's `PartyGoldTo` is gone in 12, and monGetGold's even share is the original's.
 - **UI**: `PackRowDecoration` (a pack line on the Items page of Objects & Spells, town and dungeon: `Character`,
   `Item`, `Slot`, `Index` in; a `PackRowDecoration(suffix, colour, tooltip)` drawn after the name, or null for

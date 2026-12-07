@@ -889,7 +889,51 @@ public sealed class ModDecisions
     /// only a copy not equipped satisfies the quest and is handed over. API version 19.
     /// </summary>
     public Func<bool>? QuestSkipsEquipped { get; set; }
+
+    /// <summary>
+    /// A room is about to be made afresh (<see cref="RoomRoll"/>: as the party walks into it when it
+    /// is due, or as the Seer looks at it for <see cref="SeerSearch"/>). Null, or a null answer, is
+    /// the original: fn0D4D draws from the game's one source. A seed has the room drawn from a
+    /// source of its own, <c>new Random(seed)</c>, and what depends on who walked in (the
+    /// misidentification and the offer to join) from the game's: the same seed then makes the same
+    /// room whoever walks in. The first mod with a non-null answer decides. API
+    /// version 20.
+    /// </summary>
+    public Func<RoomRoll, int?>? RoomSeed { get; set; }
+
+    /// <summary>
+    /// The Seer is asked to locate a monster or an item (<see cref="SeerQuery"/>, once the name has
+    /// found one). Null, or a null answer, is the original's Seer. A <see cref="SeerSight"/> changes
+    /// how far he reaches and, once his own search has not failed, how well he sees. The first mod
+    /// with a non-null answer decides. API version 20.
+    /// </summary>
+    public Func<SeerQuery, SeerSight?>? SeerSearch { get; set; }
 }
+
+/// <summary>What the Seer was asked to locate (<see cref="ModDecisions.SeerSearch"/>).</summary>
+/// <param name="Asker">The character in command, who pays.</param>
+/// <param name="Monster">The monster, for LOCATE MONSTER; null for an item.</param>
+/// <param name="Item">The item, for LOCATE ITEM; null for a monster.</param>
+/// <param name="Level">The level he looks on: the monster's level found, the item's floor.</param>
+public sealed record SeerQuery(Character Asker, Monster? Monster, Item? Item, int Level);
+
+/// <summary>A mod's answer to <see cref="ModDecisions.SeerSearch"/>.</summary>
+/// <param name="Reach">
+/// The deepest level he will look on; the original's is 12 (<c>Seer.DeepestHeCanReach</c>). His fee
+/// and his chance of failing outright follow the level as the original's formulas have them.
+/// </param>
+/// <param name="Foresight">
+/// For a monster, once his own search has not failed: the chance, 0 to 1, that he looks through the
+/// level's rooms for one where it stands or will stand when next made, and names a square of it
+/// exactly (<c>Seer.Foresee</c>). Rooms are made from their own seeds, so he does this only while a
+/// mod answers <see cref="ModDecisions.RoomSeed"/>. Finding none, or not looking, he answers as the
+/// original.
+/// </param>
+/// <param name="BestCarriers">
+/// For an item: name the creatures that really can leave it, best first (<c>Seer.BestCarriers</c>),
+/// in place of the original's random few.
+/// </param>
+public sealed record SeerSight(int Reach, double Foresight, bool BestCarriers);
 
 /// <summary>
 /// A Shift- or Ctrl-click on pack line <see cref="Line"/> (0 is the Hands, as the Store's box numbers

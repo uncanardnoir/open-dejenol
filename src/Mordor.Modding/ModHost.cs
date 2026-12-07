@@ -1019,6 +1019,32 @@ public sealed class ModHost
         return any;
     }
 
+    /// <summary>
+    /// A room's own seed (<see cref="ModDecisions.RoomSeed"/>): the first mod's answer, or null (the
+    /// original: the room is drawn from the game's one source).
+    /// </summary>
+    public int? RoomSeed(RoomRoll room)
+    {
+        foreach (var lm in Live.ToList())
+            if (lm.Context.Decisions.RoomSeed is { } ask && Guard<int?>(lm, "RoomSeed", () => ask(room), null) is int seed)
+                return seed;
+        return null;
+    }
+
+    /// <summary>
+    /// How the Seer looks for this (<see cref="ModDecisions.SeerSearch"/>): the first mod's answer,
+    /// or null (the original's Seer).
+    /// </summary>
+    public SeerSight? SeerSearch(Character asker, Monster? monster, Item? item, int level)
+    {
+        SeerQuery? q = null;
+        foreach (var lm in Live.ToList())
+            if (lm.Context.Decisions.SeerSearch is { } ask
+                && Guard(lm, "SeerSearch", () => ask(q ??= new SeerQuery(asker, monster, item, level)), null) is { } sight)
+                return sight;
+        return null;
+    }
+
     /// <summary>A Messages line's colour role (ThemeKeys): the first mod's answer, or null.</summary>
     public string? MessageLineInk(string text, MessageKind kind)
     {

@@ -11,6 +11,7 @@ public static partial class SelfCheckProbe
         Section(() => CompanionRemainsChecks());
         Section(() => SeerPluralChecks(dir));
         Section(SeerLairChecks);
+        Section(() => SeerForesightChecks(dir));
         Section(() => JoinInFightChecks());
         Section(() => JoinLostFlagChecks());
         Section(() => MorgueOrderChecks());

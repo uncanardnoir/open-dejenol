@@ -3701,12 +3701,21 @@ public partial class DungeonWindow : Window
     /// when they are due. The arrival round is mdrmazShowMaze's, and entering the dungeon has none
     /// (FRMDUNM.BAS:304 calls sub0A91 alone).
     /// </summary>
+    /// <summary>
+    /// A room's own source of draws, when a mod seeds it (<c>ModDecisions.RoomSeed</c>, the Engine
+    /// changes mod's accurate Seer); null, the original: the game's one source. Shared with the town's
+    /// Seer, who makes rooms the same way.
+    /// </summary>
+    public static Random? RoomSource(RoomRoll room) =>
+        Mordor.Modding.ModHost.Active.RoomSeed(room) is int seed ? new Random(seed) : null;
+
     private bool LoadArea(bool arrivalRound)
     {
         var fl = _nav.Floor;
         int x = _nav.X, y = _nav.Y;
         _loadedArea = (_level, fl.AreaIdAt(x, y));
-        var group = EncounterGenerator.InRoom(_monsters, fl, _level, x, y, _dstate, DateTime.Now, _rng, out bool written, _ch, _party.Leader, Lookup);
+        var group = EncounterGenerator.InRoom(_monsters, fl, _level, x, y, _dstate, DateTime.Now, _rng, out bool written, _ch, _party.Leader, Lookup,
+                                              RoomSource);
         // fn0D4D Puts the room to the level's file as it makes it (sub0C79 at MONSMOD.BAS:1425,
         // fn0F88 at 1979), so the level's file is written now: the port had kept a new room in memory
         // until the next change of area, and a game killed before then lost it, chest and all
