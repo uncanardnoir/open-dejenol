@@ -31,6 +31,8 @@ public sealed class ModSettingsWindowSpec
 {
     /// <summary>The window's title.</summary>
     public string Title { get; set; } = "";
+    /// <summary>A few words written at the top of the window, above the groups; none when empty (API version 20).</summary>
+    public string Intro { get; set; } = "";
     public List<ModSettingsGroupSpec> Groups { get; set; } = new();
 }
 

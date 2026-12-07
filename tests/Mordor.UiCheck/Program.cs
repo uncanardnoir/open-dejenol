@@ -1564,6 +1564,23 @@ Console.WriteLine("\nmods switched on the main menu, and the in-game Mods page:"
         foreach (var k in new[] { "StoreSlotColumns", "StoreSortable" }) modHost.Settings.WriteFlag("QoL", k, true);
         offWin?.Close();
         Pump();
+        // Engine changes: its Settings... window, its few words at the top, its one box (off by default)
+        string engineTitle = modHost.Discovered.Single(d => d.Id == "EngineChanges").Manifest.Title;
+        menuPage.GetVisualDescendants().OfType<Border>()
+            .Last(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == engineTitle))
+            .GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Settings..."))
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Pump();
+        var engineWin = menuPage.OwnedWindows.OfType<ModSettingsWindow>().SingleOrDefault(w => w.Title == "Engine changes settings");
+        var seerBox = engineWin?.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault(c => Equals(c.Content, "More accurate seer"));
+        Check("Engine changes settings: the window, its words at the top first, and the seer's box, off",
+              (engineWin?.Intro?.Text, engineWin?.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text, seerBox?.IsChecked),
+              ("These are changes to the engine intentionally breaking faithfulness to the original game, which can make it easier or harder.",
+               "These are changes to the engine intentionally breaking faithfulness to the original game, which can make it easier or harder.",
+               (bool?)false));
+        Check("... and a window without words has none", offWin?.Intro, null);
+        engineWin?.Close();
+        Pump();
         menuPage.Close();
         Check("Mods: QoL ticked off on the main menu stops at once", modHost.Live.Any(m => m.Id == "QoL"), false);
         town = new CityWindow(new Party(hero), game) { Width = 1400, Height = 1000 };

@@ -8,7 +8,7 @@ namespace Mordor.Mod.EngineChanges;
 /// its own, off until ticked. Unlike the Quality of Life mod's, these change what the game does,
 /// not how it is played by hand.
 ///
-/// - **An accurate Seer** (<see cref="AccurateSeer"/>). The rooms are drawn from seeds
+/// - **More accurate seer** (<see cref="AccurateSeer"/>). The rooms are drawn from seeds
 ///   (<see cref="ModDecisions.RoomSeed"/>, <see cref="RoomSeeds"/>): a room made afresh is drawn from
 ///   the world's salt, its level, its area and its stamp, so the same room in the same state holds
 ///   the same monsters whoever walks in - nothing about how often anything appears changes. And the

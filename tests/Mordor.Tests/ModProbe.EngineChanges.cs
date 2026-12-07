@@ -20,6 +20,9 @@ public static partial class ModProbe
         Check("its name, version and one setting, off",
               $"{em?.Manifest.Name} {em?.Manifest.Version} {string.Join(",", em?.Manifest.Settings.Select(s => s.Key + "=" + s.Default) ?? Array.Empty<string>())}",
               "Engine changes 1.0.0 AccurateSeer=False");
+        Check("its setting's label, in a Settings... window of its own headed by its few words",
+              $"{em?.Manifest.Settings.Single().Label} | {em?.Manifest.SettingsWindow?.Title} | {em?.Manifest.SettingsWindow?.Intro} | {string.Join(",", em?.Manifest.SettingsWindow?.Groups.SelectMany(g => g.Keys) ?? Array.Empty<string>())}",
+              "More accurate seer | Engine changes settings | These are changes to the engine intentionally breaking faithfulness to the original game, which can make it easier or harder. | AccurateSeer");
         Check("not enabled by default (off until ticked, as the others)", off.IsEnabled("EngineChanges"), false);
         var who = new Character { Name = "Ann", Guilds = { new GuildMembership { Guild = "Nomad", Level = 1 } } };
         var room = new RoomRoll(3, 17, 4321.5);

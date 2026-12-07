@@ -10,9 +10,16 @@
   "settings": [
     {
       "key": "AccurateSeer",
-      "label": "An accurate Seer",
+      "label": "More accurate seer",
       "description": "The Seer can name a monster's exact square, down to level 15, and an item's likeliest carriers.",
       "default": false
     }
-  ]
+  ],
+  "settingsWindow": {
+    "title": "Engine changes settings",
+    "intro": "These are changes to the engine intentionally breaking faithfulness to the original game, which can make it easier or harder.",
+    "groups": [
+      { "label": "The Seer", "description": "How well the Seer locates monsters and items.", "keys": [ "AccurateSeer" ] }
+    ]
+  }
 }

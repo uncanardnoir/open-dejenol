@@ -36,7 +36,7 @@ and the first mod.
 | `ModUI.FreeResize` (whether a game window may be dragged to any size, by `GameWindow`; any running mod's true frees it, `ModHost.FreesSize`): the host frees Objects & Spells and Party Information, which the original holds to their proportions, zooms each drawing by the smaller of its ratios and gives the room to the lists, and the General Store, a Fixed Double form the original does not let be resized, whose Buy Items list takes the room; asked again on every mod-setting change. The Quality of Life mod's Free window sizes (1.15.0) uses it - API version 18 | built (2026-11-28) |
 | The 0.2 saves folder (docs/design/SAVES-0.2.md 9.1): `ctx.DataDirectory` is the world's `mods/<mod id>/` (backed up, synced and converted with it; made by the mod's first write); new `ctx.LocalDirectory`, `config/mods/<mod id>/`, this machine's only (never backed up or synced); new `ctx.LegacyDataDirectory`, the saves folder's `0.1-files/` while a world converted from 0.1 still has it, else null - read-only by contract, and the game's `SafeFile` refuses writes there - from which a mod copies its own 0.1 file once; `Character.Id` keys per-character data, and `ModGame.SavedCharacters` (`CharacterRef`: the id and name of every character in the world, loaded or not; `ModHost.SavedCharacterSource` for a test's own) lets a mod re-key data it kept by name; `ModEvents.CharacterDeleted` carries a `CharacterRef` (the id and the name); `MainMenuContext.SavesDirectory` is the root of the 0.2 layout. mod.json `dataFiles`, `SaveRecovery.ModDataFiles`/`IsModFile` and their `ModHost.Discover` call are gone: a mod's files are in its own folder, never characters by path, and the save journal leaves `mods/` out by path. The API offers no call that writes a character or the world's files. The bundled mods bring their 0.1 files over (Cartographer 1.3.0, DPS Meter 1.2.0, Kaizen 1.4.0, iCloud Saves 1.1.0) - API version 18 | built (2026-11-28) |
 | `ModDecisions.StorePackClick` (a left click with Shift or Ctrl on a line of Objects & Spells' Items page while the General Store is open: `StorePackAction.Identify` or `Sell`, which the Store carries out as a drop on its Identify box and a press of ID or Sell, never selling an equipped item) and `ModDecisions.QuestSkipsEquipped` (Make Level's item quest passes over a worn copy). The Quality of Life mod's Shift-click to ID, Ctrl-click to sell and Quests leave equipped items (1.16.0) use them - API version 19 | built (2026-12-06) |
-| `ModDecisions.RoomSeed` (a room about to be made afresh, `RoomRoll` - level, area, stamp - in; a seed out, and the room is drawn from `new Random(seed)`, with what depends on who walked in - the misidentification and the offer to join - drawn from the game's own source, so the same seed makes the same room whoever walks in) and `ModDecisions.SeerSearch` (the Seer asked to locate a monster or an item, `SeerQuery` in; a `SeerSight` out - how deep he reaches, the chance he looks through the level's rooms for the exact square, and whether he names an item's real carriers). The Engine changes mod's accurate Seer uses them - API version 20 | built (2026-12-06) |
+| `ModDecisions.RoomSeed` (a room about to be made afresh, `RoomRoll` - level, area, stamp - in; a seed out, and the room is drawn from `new Random(seed)`, with what depends on who walked in - the misidentification and the offer to join - drawn from the game's own source, so the same seed makes the same room whoever walks in) and `ModDecisions.SeerSearch` (the Seer asked to locate a monster or an item, `SeerQuery` in; a `SeerSight` out - how deep he reaches, the chance he looks through the level's rooms for the exact square, and whether he names an item's real carriers). The Engine changes mod's accurate Seer uses them. And mod.json `settingsWindow.intro`, a few words at the top of a mod's settings window - API version 20 | built (2026-12-06) |
 | Events `BlowLanded`, `HitsChanged`, `FightStarted/Ended`; restyling; data and asset mods | not yet |
 
 The Store's alignment choice is back to the original's lock by default; the unlocked choice is in the Quality of Life
@@ -625,9 +625,11 @@ Use below All refused first and then sub0BDE, and every command's test that the 
 
 Version 1.0.0 (2026-12-06, the user's design). Changes to how the game itself works, beyond the original - unlike
 the Quality of Life mod's, which change how it is played by hand. Off until ticked on the Mods page, and then each
-change is a setting of its own, off until ticked:
+change is a setting of its own, off until ticked, in its **Settings...** window (**Engine changes settings**), which
+says at the top what they are: "These are changes to the engine intentionally breaking faithfulness to the original
+game, which can make it easier or harder." (`settingsWindow.intro`, API version 20):
 
-**An accurate Seer** (`AccurateSeer`). A player asked for a Seer who is right: the original's names a random area
+**More accurate seer** (`AccurateSeer`). A player asked for a Seer who is right: the original's names a random area
 that can hold the creature, from its first square, up to four squares off each way (FRMSEEK.BAS:120-176). There is
 nothing more exact for him to find in the original - a room holds no monster until someone walks into it and it is
 made (sub0A91, fn0D4D) - so the mod makes the rooms knowable first:
@@ -817,11 +819,12 @@ missing value reads as the default, or the first option).
 
 No description is written on the Mods page (since 2026-10-25): the mod's is the tooltip of its heading, a toggle's of
 its checkbox, a choice's of its caption and buttons, a list setting's of its caption. A mod with many settings may
-ask for a window of its own instead (API version 11), `"settingsWindow": { "title": "My Mod settings", "groups": [
+ask for a window of its own instead (API version 11), `"settingsWindow": { "title": "My Mod settings", "intro": "...", "groups": [
 { "label": "Sound", "description": "...", "keys": [ "Loud", "Mode" ] } ] }`: the Mods page then shows a
 **Settings...** button for the mod in place of its toggles and choices (its list settings stay on the page), on the
 main menu's page and the in-game one, also while the mod is off - these are settings, not the mod switched on or off.
-The window (`ModSettingsWindow`, in the Mods page's style) draws each group in a box: the heading, then the settings it
+The window (`ModSettingsWindow`, in the Mods page's style) writes the `intro`, if there is one (API version 20), at
+the top, and draws each group in a box: the heading, then the settings it
 names in order, a toggle as a checkbox and a choice as radio buttons, each with its description as the tooltip. A
 group holding toggles has a checkbox on its heading (the group's description its tooltip) that is ticked when all of
 them are on, empty when all are off and mixed otherwise; a click on it switches them all on, or all off when they are
