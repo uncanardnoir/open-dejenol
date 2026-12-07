@@ -70,30 +70,80 @@ public static class ReleaseNotes
                   .OrderByDescending(s => s.Version).ToList();
     }
 
-    /// <summary>
-    /// The box's text for these sections: the markdown the file is written in, read as plain text -
-    /// bold, bold italic and code marks dropped, a link its words, a "- " item a bullet. With more than one
-    /// version, each is headed by its number.
-    /// </summary>
-    public static string BoxText(IReadOnlyList<Section> sections) =>
-        string.Join("\n\n", sections.Select(s => (sections.Count > 1 ? s.Name + "\n" : "") + Plain(s.Text)));
+    /// <summary>A run of the box's text, and how it is drawn.</summary>
+    public sealed record Span(string Text, bool Bold = false, bool Italic = false);
 
-    /// <summary>One section's markdown as plain text (<see cref="BoxText"/>).</summary>
-    public static string Plain(string markdown)
+    /// <summary>
+    /// The box's lines for these sections, as the file's markdown draws them: <c>**bold**</c>,
+    /// <c>*italic*</c> and <c>***bold italic***</c> as such, a link as its words, code marks dropped, a
+    /// "- " item a bullet and a nested one indented under it. With more than one version, each is
+    /// headed by its number, in bold, and a blank line parts them. An empty line is a blank one.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<Span>> Lines(IReadOnlyList<Section> sections)
     {
-        var lines = new List<string>();
+        var all = new List<IReadOnlyList<Span>>();
+        foreach (var s in sections)
+        {
+            if (all.Count > 0) all.Add(Array.Empty<Span>());
+            if (sections.Count > 1) all.Add(new[] { new Span(s.Name, Bold: true) });
+            all.AddRange(Lines(s.Text));
+        }
+        return all;
+    }
+
+    /// <summary>One section's markdown as the box's lines (<see cref="Lines(IReadOnlyList{Section})"/>).</summary>
+    public static IReadOnlyList<IReadOnlyList<Span>> Lines(string markdown)
+    {
+        var lines = new List<IReadOnlyList<Span>>();
         foreach (string raw in markdown.Replace("\r\n", "\n").Split('\n'))
         {
             string line = raw.TrimEnd();
             line = Regex.Replace(line, @"\[([^\]]+)\]\([^)]*\)", "$1");   // [words](url) -> words
-            line = line.Replace("***", "").Replace("**", "").Replace("`", "");   // bold italic, bold, code
+            line = line.Replace("`", "");                                     // code: its text
+            string lead = "";
             var item = Regex.Match(line, @"^(\s*)[-*]\s+(.*)$");
             if (item.Success)
-                line = (item.Groups[1].Value.Length >= 2 ? "      – " : "• ") + item.Groups[2].Value;
+            {
+                lead = item.Groups[1].Value.Length >= 2 ? "      – " : "• ";
+                line = item.Groups[2].Value;
+            }
             else if (line.StartsWith("  ", StringComparison.Ordinal) && lines.Count > 0)
-                line = "      " + line.TrimStart();
-            lines.Add(line);
+            {
+                lead = "      ";
+                line = line.TrimStart();
+            }
+            var spans = new List<Span>();
+            if (lead != "") spans.Add(new Span(lead));
+            spans.AddRange(Inline(line));
+            lines.Add(spans);
         }
-        return string.Join("\n", lines).Trim('\n');
+        while (lines.Count > 0 && lines[0].Count == 0) lines.RemoveAt(0);
+        while (lines.Count > 0 && lines[^1].Count == 0) lines.RemoveAt(lines.Count - 1);
+        return lines;
     }
+
+    private static readonly Regex Emphasis = new(@"(\*\*\*|\*\*|\*)(?=\S)(.+?)(?<=\S)\1", RegexOptions.Compiled);
+
+    /// <summary>A line's text in runs: <c>***x***</c> bold italic, <c>**x**</c> bold, <c>*x*</c> italic, the rest plain.</summary>
+    private static IEnumerable<Span> Inline(string text)
+    {
+        int at = 0;
+        foreach (Match m in Emphasis.Matches(text))
+        {
+            if (m.Index > at) yield return new Span(text[at..m.Index]);
+            int stars = m.Groups[1].Length;
+            yield return new Span(m.Groups[2].Value, Bold: stars >= 2, Italic: stars != 2);
+            at = m.Index + m.Length;
+        }
+        if (at < text.Length) yield return new Span(text[at..]);
+    }
+
+    /// <summary>The box's text for these sections as plain text: the <see cref="Lines(IReadOnlyList{Section})"/>, unformatted.</summary>
+    public static string BoxText(IReadOnlyList<Section> sections) => Join(Lines(sections));
+
+    /// <summary>One section's markdown as plain text (<see cref="BoxText"/>).</summary>
+    public static string Plain(string markdown) => Join(Lines(markdown));
+
+    private static string Join(IReadOnlyList<IReadOnlyList<Span>> lines) =>
+        string.Join("\n", lines.Select(l => string.Concat(l.Select(s => s.Text))));
 }

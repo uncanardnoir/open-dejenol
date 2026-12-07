@@ -26,6 +26,14 @@ public static partial class SelfCheckProbe
               ReleaseNotes.Plain(all[1].Text), "• Bold: a link and code\n      – nested");
         Check("a bold italic heading (***Mod***) plain too, no star left over",
               ReleaseNotes.Plain("**Mod updates**\n***Quality of Life 1.16.0***\n- An item"), "Mod updates\nQuality of Life 1.16.0\n• An item");
+        static string Marked(IReadOnlyList<IReadOnlyList<ReleaseNotes.Span>> lines) =>
+            string.Join("|", lines.Select(l => string.Concat(l.Select(s => (s.Bold ? "B" : "") + (s.Italic ? "I" : "") + "[" + s.Text + "]"))));
+        Check("the box draws it as GitHub does: bold, italic and bold italic, the bullet plain",
+              Marked(ReleaseNotes.Lines("**Bugs**\n***Quality of Life***\n- a *new* mod, **not** 2 * 3")),
+              "B[Bugs]|BI[Quality of Life]|[• ][a ]I[new][ mod, ]B[not][ 2 * 3]");
+        Check("more than one version: each headed by its number, in bold, a blank line between",
+              Marked(ReleaseNotes.Lines(ReleaseNotes.Unseen(all, "0.2.0", "0.2.2"))).Split('|').Take(3).Aggregate((p, q) => p + "|" + q) + " ... " + Marked(ReleaseNotes.Lines(ReleaseNotes.Unseen(all, "0.2.0", "0.2.2"))).Split('|')[^2],
+              "B[0.2.2]|[• ]B[Bold:][ a link and code]|[      – ][nested] ... B[0.2.1]");
         Check("more than one version: each headed by its number",
               ReleaseNotes.BoxText(ReleaseNotes.Unseen(all, "0.2.0", "0.2.2")), "0.2.2\n• Bold: a link and code\n      – nested\n\n0.2.1\nFirst.");
 
