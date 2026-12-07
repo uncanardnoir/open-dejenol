@@ -2503,14 +2503,11 @@ Console.WriteLine("\nthe menu shut down under its Public Version box:");
                                                  .First(s => s.Name == version).Text).Split('\n')[0];
         var notesBox = news.Count == 1 ? news[0].GetVisualDescendants().OfType<SelectableTextBlock>().FirstOrDefault() : null;
         var runs = notesBox?.Inlines?.OfType<Avalonia.Controls.Documents.Run>().ToList() ?? new();
-        var firstRun = ReleaseNotes.Lines(ReleaseNotes.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "RELEASE_NOTES.md")))
-                                          .First(s => s.Name == version).Text)[0][0];
-        Check("after an update: \"What's new\" comes up with this version's notes, formatted, selectable to copy, no text box to type in",
+        Check("after an update: the \"Changes\" box opens with \"What's new in OpenDejenol\" and the version, in bold, then this version's notes, formatted, selectable to copy, no text box to type in",
               (string.Join(", ", news.Select(w => w.Title)), string.Concat(runs.Select(r => r.Text)).Contains(firstLine),
-               runs.FirstOrDefault()?.FontWeight == (firstRun.Bold ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal),
-               runs.FirstOrDefault()?.FontStyle == (firstRun.Italic ? Avalonia.Media.FontStyle.Italic : Avalonia.Media.FontStyle.Normal),
+               runs.FirstOrDefault()?.Text, runs.FirstOrDefault()?.FontWeight == Avalonia.Media.FontWeight.Bold,
                notesBox?.ContextMenu?.Items.Count, news.Count == 1 && news[0].GetVisualDescendants().OfType<TextBox>().Any()),
-              ($"What's new in OpenDejenol {version}", true, true, true, (int?)2, false));
+              ("Changes", true, $"What's new in OpenDejenol {version}", true, (int?)2, false));
         Check("not marked seen while it is up", PortSettings.Load(scratchSaves).NotesSeen, "");
         foreach (var w in news) w.Close();
         Pump();

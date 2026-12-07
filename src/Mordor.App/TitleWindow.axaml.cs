@@ -287,7 +287,13 @@ public partial class TitleWindow : Window
         var sections = firstRun ? Array.Empty<ReleaseNotes.Section>() : ReleaseNotes.Unseen(ReleaseNotes.Parse(BundledNotes()), seen, current);
         if (sections.Count > 0)
         {
-            await OriginalBox.Notes(this, $"What's new in OpenDejenol {current}", ReleaseNotes.Lines(sections));
+            var lines = new List<IReadOnlyList<ReleaseNotes.Span>>
+            {
+                new[] { new ReleaseNotes.Span($"What's new in OpenDejenol {current}", Bold: true) },
+                Array.Empty<ReleaseNotes.Span>(),
+            };
+            lines.AddRange(ReleaseNotes.Lines(sections));
+            await OriginalBox.Notes(this, "Changes", lines);
             if (!OriginalBox.CanOwn(this)) return;
         }
         PortSettings.Write(SavesDir, ReleaseNotes.SeenKey, current);
