@@ -20,7 +20,7 @@ which the box shows as plain text. The downloads paragraph belongs on the GitHub
 - Equipped items cannot be used to fulfill item quests.
 
 ***Engine changes (new mod)***
-- Enables behaviors that alter the behavior of the engine, intentionally breaking game faithfulness. This can make the game easier or harder, use with discretion.
+- Enables changes that alter the behavior of the engine, intentionally breaking game faithfulness. This can make the game easier or harder, use with discretion.
 - First toggle: more accurate seer. Gives the seer a percent chance (decreasing with dungeon level) to find an exact copy of the searched monster. For item searches, the seer will generally be more accurate about providing the names of monsters with high chances to drop the item.
 ## 0.2.1
 
