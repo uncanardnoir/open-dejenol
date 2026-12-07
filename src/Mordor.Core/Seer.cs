@@ -170,12 +170,6 @@ public static class Seer
     public static string SeenAmongItsType(string howOften) =>
         $"I can also detect that this creature is {howOften} seen among its type.";
 
-    /// <summary>
-    /// Where on the floor he places the creature (FRMSEEK.BAS:120-160). He walks the level a cell
-    /// at a time. A cell whose spawn area is this creature's own lair ends the search three times
-    /// in four and is the strongest answer he can give. Otherwise he collects every distinct area
-    /// whose mask admits the creature's class, and picks one of them at random.
-    /// </summary>
     /// <summary>sub321C (FRMSEEK.BAS:413-428): each of x and y moved by Int(Rnd * spread) one way or the other, kept in 1..size.</summary>
     public static (int x, int y) Blur(Random rng, int x, int y, int spread, int width, int height)
     {
@@ -184,20 +178,34 @@ public static class Seer
         return (Math.Clamp(x, 1, width), Math.Clamp(y, 1, height));
     }
 
+    /// <summary>
+    /// Where on the floor he places the creature (FRMSEEK.BAS:120-160). He walks the level a column
+    /// at a time, and looks at a cell's spawn area whenever it is not the one the cell before had
+    /// (<c>If l0074 &lt;&gt; l0072</c>). An area that is this creature's own lair ends the search three
+    /// times in four, and is the strongest answer he can give; the roll comes again each time the
+    /// walk comes back into the lair, so a lair a few columns wide is all but always found.
+    /// Otherwise he collects every distinct area whose mask admits the creature's class - area 0,
+    /// no spawn area, never among them, its id being the empty first entry's (<c>ReDim l007E(0)</c>) -
+    /// and picks one of them at random. An area stands for the first cell he met it at.
+    ///
+    /// The port had rolled for the lair once per area, so the Seer missed it one time in four.
+    /// </summary>
     public static (int x, int y, int classesInArea, bool lair)? Locate(Floor floor, Monster def, Random rng)
     {
-        var seen = new HashSet<int>();
+        int previous = 0;   // l0072, a local never set before the walk
+        var listed = new HashSet<int> { 0 };
         var candidates = new List<(int x, int y, int classes)>();
         for (int x = 1; x <= floor.Width; x++)
         {
             for (int y = 1; y <= floor.Height; y++)
             {
                 int id = floor.AreaIdAt(x - 1, y - 1);
-                if (!seen.Add(id)) continue;
+                if (id == previous) continue;
+                previous = id;
                 if (floor.AreaAt(x - 1, y - 1) is not Floor.Area area) continue;
                 if (area.LairId > 0 && area.LairId == def.Id && rng.NextDouble() * 100 < 75)
                     return (x, y, 0, true);
-                if ((area.SpawnMask & (1u << def.Type)) == 0) continue;
+                if ((area.SpawnMask & (1u << def.Type)) == 0 || !listed.Add(id)) continue;
                 int classes = 0;
                 for (int c = 0; c < Mdata1.MonsterClasses.Count; c++)
                     if ((area.SpawnMask & (1u << c)) != 0) classes++;
